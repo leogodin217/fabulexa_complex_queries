@@ -5,12 +5,12 @@
 `ward_stay_interval` gained one line:
 
 ```sql
-    where spell.ended_at is not null
+    where fact_ward_stay.left_at is not null
 ```
 
 with a comment arguing that a stay with no recorded end "has no measurable
 end, so it is excluded from the census rather than guessed at." But a NULL
-`ended_at` is not missing data — it is **information**: the spell is still
+`left_at` (carried on as `ended_at`) is not missing data — it is **information**: the spell is still
 open at the extract's end, which means the patient is *in the bed* on every
 census day from assignment to the end of the extract. Excluding those stays
 deletes precisely the patients who are currently occupying beds.
@@ -22,8 +22,9 @@ and both census metrics (`bed_occupancy_pct` and `bed_day_cost_gbp`) fall
 together because they share the census CTE.
 
 The warehouse README's trap list states it directly: *"Open intervals are
-NULL-ended, and that is information... Dropping NULL ends from the census
-understates recent months."*
+`NULL`-ended, and that is information. A stay with no
+`fact_ward_stay.left_at` is still in its bed at the extract's end. Dropping
+`NULL` ends from the census understates recent months."*
 
 ## The fix
 

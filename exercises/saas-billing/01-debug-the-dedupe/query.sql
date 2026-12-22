@@ -47,9 +47,10 @@ extract_end as (
 -- ---------------------------------------------------------------- accounts
 
 -- One row per account with its plan terms and its billing span: from the
--- month it was provisioned through its churn month (the first dim_company
--- version in status 'churned'), or the end of the extract if it never
--- churned. The outer least() also clips a churn recorded after the extract.
+-- month it was provisioned through its cancellation month (the first
+-- dim_company version in status 'cancelled'), or the end of the extract if
+-- it never cancelled. The outer least() also clips a cancellation recorded
+-- after the extract.
 account as (
     select
         dim_account.account_id,
@@ -64,13 +65,13 @@ account as (
         least(
             coalesce(
                 (
-                    select min(churn_day.month_start)
+                    select min(cancel_day.month_start)
                     from dim_company
-                    join calendar_day as churn_day
-                        on churn_day.date = dim_company.valid_from
+                    join calendar_day as cancel_day
+                        on cancel_day.date = dim_company.valid_from
                     where
                         dim_company.company_id = dim_account.company_id
-                        and dim_company.status = 'churned'
+                        and dim_company.status = 'cancelled'
                 ),
                 extract_end.last_month
             ),
@@ -139,8 +140,10 @@ seat_version as (
     ) = 1
 ),
 
--- Prorated seats: for every seat interval in state active or using that
--- overlaps the month, the days that fall inside the month, summed and
+-- Prorated seats: for every seat interval in state active that overlaps
+-- the month (a seat inside a usage session, or winding down after its
+-- company's cancellation, is still active here), the days that fall inside
+-- the month, summed and
 -- divided by the days in the month. Rounded to 6 decimals — the one
 -- intermediate rounding the conventions allow. An account with no live seat
 -- this month has no row here; seat_charge fills in the zero.
@@ -161,7 +164,7 @@ billable_seats as (
         on dim_user.account_id = billing_month.account_id
     join seat_version as seat
         on seat.user_id = dim_user.user_id
-        and seat.status in ('active', 'using')
+        and seat.status = 'active'
         and seat.valid_from < billing_month.next_month_start
         and (seat.valid_to is null or seat.valid_to > billing_month.month_start)
     group by billing_month.account_id, billing_month.month_start, billing_month.days_in_month

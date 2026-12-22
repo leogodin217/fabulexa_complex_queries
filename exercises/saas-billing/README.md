@@ -54,7 +54,7 @@ side of every ambiguity — is in `CONVENTIONS.md`; this is the business view.
 
 **Total due** = seats + usage + add-ons + commitment billed − commitment drawn
 down − credits applied. An account is billed from the month it was provisioned
-through the month it churned.
+through the month it cancelled.
 
 ## Tiers
 

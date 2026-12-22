@@ -19,9 +19,10 @@ of those spells' admission months. 78 real deaths become 119 phantom ones
 (one per spell of an ever-deceased patient), landing in admission months,
 not death months.
 
-This is the warehouse README's third trap verbatim: *"The current version
-is the tape's end, not 'now'. Joining facts to `valid_to IS NULL` rows reads
-every patient's final status into all of history."*
+This is the warehouse README's "current version" trap verbatim: *"The
+current version is the end of the data, not "now". Joining facts to
+`valid_to IS NULL` rows reads every patient's final status ... into all of
+history."*
 
 Also note the month bug that rode along: with no death instant available,
 the buggy code dated deaths by `admitted_at`.

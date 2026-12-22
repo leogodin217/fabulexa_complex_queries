@@ -24,11 +24,13 @@ Star schema, DuckDB, UTC, five years of activity, 2026-01-01 to 2030-12-31. It
 carries every billing *input*. It carries no *outcome*: no invoice table, no
 commit balance, no applied-credit residue. Those are computed.
 
-**Identities.** Two id surfaces that people conflate. A *company* is
-`CMP-#####` on `dim_company`. An *account* is `ACC-#####` on `dim_account`,
-which carries `company_id` to reach its company. Users, usage and seat status
-key to the **account**. Credits and lifecycle intervals key to the
-**company**. A credit reaches its account through `dim_account.company_id`.
+**Identities.** One id surface under two names. A *company* is `CMP-#####`;
+`dim_account` is one row per company, and its `account_id` and `company_id`
+are the same `CMP-` id. Users, usage, seat status and terms key by
+`account_id`; credits, lifecycle intervals and `dim_company` by
+`company_id` — the same values. `dim_company` and `dim_account_terms` are
+version histories of that company, so join to them as of a date, never on
+the id alone, or every version fans out.
 
 **Versioned dimensions** (`dim_company`, `dim_account_terms`,
 `dim_user_status`) carry one row per version with `valid_from` / `valid_to`,
@@ -63,21 +65,27 @@ fall inside the calendar too (the last expiry is in December 2031).
 | Published ladder | `dim_rate_tier` | Per SKU, `from_units` / `to_units` inclusive, `to_units` NULL = open. Windowed by `effective_from` / `effective_to`. |
 | Negotiated ladders | `custom_tier` | Hand-maintained side table. DATE windows, inclusive both ends. Each row has exactly one of `rate` or `pct_of_list`. No foreign key checks. |
 | Promotions | `dim_promotion` | Five rows, all Analytics, `kind` free_usage, `[starts_at, ends_at)`. |
-| Seats | `dim_user` + `dim_user_status` | Status intervals: provisioned / active / using / offboarded. |
+| Seats | `dim_user` + `dim_user_status` | Status intervals: provisioned / active / offboarded. A seat inside a usage session, or winding down after its company cancelled, is `active` here. |
+| Seat lifecycle | `fact_seat_lifecycle_interval` | One row per state interval: provisioned / active (idle) / using (in a session) / offboarding (wind-down after cancellation) / offboarded. |
 | Usage | `fact_usage_event` | One row per session. **Volume is not a column.** It is the `volume` leaf of the JSON in `context`. |
 | Credits | `fact_credit` | `company_id`, `amount`, `reason`, `issued_at`. Keyed to the company. |
-| Churn | `dim_company` | The version with `status = 'churned'`; its `valid_from` is the churn date. No churn column anywhere on the account. |
-| Reviews | `fact_lifecycle_interval` | `lifecycle_type = 'company_lifecycle'`, states `reviewed` and `credit_issued`. Reviews never touch `dim_company.status`. |
+| Cancellation | `dim_company` | The version with `status = 'cancelled'`; its `valid_from` is the cancellation date. No cancellation column anywhere on the account. |
+| Reviews | `fact_lifecycle_interval` | The account lifecycle only (`company_id`): states `reviewed` and `credit_issued` among them. Reviews never touch `dim_company.status`. |
+| Engagement | `fact_account_engagement` | A health score per company over time, `[score_from, score_to)`, text. Not a billing input. |
 
 ### Traps
 
 - `fact_usage_event.context` is JSON. The metered quantity is `volume`
   inside it. Summing any actual column sums nothing useful.
-- `dim_user.account_id` is an account id. `fact_credit.company_id` is a
-  company id. Both are "the customer" in conversation.
-- Three quarters of `dim_account_terms` versions change none of the four
-  terms columns. The upstream system re-versioned on something we do not
-  carry. Counting versions does not count amendments.
+- `dim_user.account_id` and `fact_credit.company_id` hold the same `CMP-`
+  id under two names. Joining a versioned table on that id alone fans out
+  over its versions.
+- Counting `dim_account_terms` versions does not count commit terms. Most
+  versions change only the seat price; only some open a new `term_commit`.
+- A cancelled company's seats do not stop at once: each stays `active` on
+  `dim_user_status` until it is offboarded.
+- There is no seat number. A seat's start is its status history, not its
+  place among its company's seats.
 - The Analytics band-2 reprice is a **second row** in `dim_rate_tier` with
   its own effective window, not an edit. Ignore the windows and you count the
   band twice.

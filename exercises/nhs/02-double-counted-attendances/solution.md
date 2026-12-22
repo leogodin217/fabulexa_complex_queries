@@ -20,7 +20,8 @@ to 11,980 rows, numerators and denominators both inflate, and the specialty
 mix tilts toward whatever specialties patients saw in the past.
 
 This is the README's interval-fact trap: *"joining one to an event without
-the full three-predicate interval join multiplies rows."*
+the full three-predicate interval join (`key match AND event >= entered AND
+(exited IS NULL OR event < exited)`) multiplies rows."*
 
 ## The fix
 

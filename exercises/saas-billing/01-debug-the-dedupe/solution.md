@@ -46,8 +46,8 @@ seat was provisioned before it activated.
 
 So at date grain, `(user_id, valid_from)` was never the version's
 identity. The identity is the three-part key **`(user_id, valid_from,
-status)`** — exactly what the warehouse README's last "Known traps" bullet
-says, for this table and for `dim_company`. The audit imported a
+status)`** — exactly what the warehouse README's "Known traps" bullet on
+same-day versions says, for this table and for `dim_company`. The audit imported a
 timestamp-grain assumption into a date-grain table; the premise, not the
 data, was dirty.
 
@@ -84,7 +84,7 @@ dimension:
 ```sql
     join dim_user_status as seat
         on seat.user_id = dim_user.user_id
-        and seat.status in ('active', 'using')
+        and seat.status = 'active'
         and seat.valid_from < billing_month.next_month_start
         and (seat.valid_to is null or seat.valid_to > billing_month.month_start)
 ```
@@ -109,13 +109,18 @@ Two follow-ups the ticket's question 2 is really probing:
   query reads. "Which version is in force at instant t?" is a question
   for the as-of join, answered per query; it is not a repair to perform
   on the table.
-- **`dim_company` is the same trap, masked harder.** It carries 226
+- **`dim_company` is the same trap, and here it bites too.** It carries 226
   same-day pairs of its own (zero-length `onboarding` + `active`,
-  first on 2026-01-04). Dedupe it the same way and this query's output
-  does not move — the churn lookup reads only `status = 'churned'`
-  versions, which never share a day — so the audit would have called that
-  "fix" safe too. Unchanged output is evidence of nothing: the join that
-  would expose the damage just isn't in this query yet.
+  first on 2026-01-04). Most are invisible to this query — the
+  cancellation lookup reads only `status = 'cancelled'` versions — but
+  `CMP-00287` onboards, activates and is cancelled on one day. Dedupe
+  `dim_company` the same way and the zero-length `onboarding` row survives
+  while the `cancelled` row is deleted: that company loses its
+  cancellation and gains an invoice row for every month to the extract's
+  end (zero charges here, since it never had a live seat — but a row the
+  bill should not have). The audit
+  would have called the fix safe on every company but one. Unchanged output
+  on the rows you looked at is evidence of nothing.
 
 ## Verify
 

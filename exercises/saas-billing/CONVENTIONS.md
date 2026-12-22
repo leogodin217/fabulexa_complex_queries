@@ -17,8 +17,8 @@ the tier carries. See `README.md` § Tiers.
 
 One row per **company** (`company_id`, `CMP-#####`) per calendar month
 (`billing_month`, the first day of the month, `DATE`), from the month the
-company's account was provisioned through the month it churned (inclusive), or
-the last month of the extract if it never churned.
+company's account was provisioned through the month it cancelled (inclusive), or
+the last month of the extract if it never cancelled.
 
 | Column | Meaning |
 |---|---|
@@ -48,7 +48,7 @@ the order rows happen to be summed in, or on how a query is restructured.
   count). Nothing is generated in the query. The calendar runs past the data
   at both ends (December 2025 and all of 2031 have no billing activity), so
   the grid is not the whole calendar: it is bounded by each account's
-  billing span (provisioning month through churn month or the end of the
+  billing span (provisioning month through cancellation month or the end of the
   extract, as above), and no other month appears in the output.
 - **An instant belongs to the month of its `*_date_key`** (`dim_account.
   created_date_key`, `fact_usage_event.occurred_date_key`, `fact_credit.
@@ -73,15 +73,18 @@ the order rows happen to be summed in, or on how a query is restructured.
   month_end_date AND (effective_to IS NULL OR effective_to >= month_end_date)`.
 - **The extract ends** in the month of the last `fact_lifecycle_interval`
   transition. It is read from the data, not written into the query.
-- **Churn month** = the month of the first `dim_company` version with
-  `status = 'churned'`, reached through `dim_account.company_id`. Nothing
-  after it is billed, including usage that seats run while offboarding.
+- **Cancellation month** = the month of the first `dim_company` version
+  with `status = 'cancelled'`, reached through `dim_account.company_id`.
+  Nothing after it is billed. A cancelled company's seats wind down: each
+  stays `active` on `dim_user_status` until it is offboarded, so its days
+  inside the cancellation month are billed like any active day, and its
+  days and usage after that month are not.
 - **Account → plan terms** through `dim_account.plan = dim_plan_terms.tier`.
 
 ## Stages
 
 1. **Billable seats** — for every `dim_user_status` interval in state `active`
-   or `using` overlapping the month (`[valid_from, valid_to)`, `valid_to` NULL =
+   overlapping the month (`[valid_from, valid_to)`, `valid_to` NULL =
    open), sum the overlapping days; divide by the days in the month. Fractional
    seats are kept at 6 decimals. Zero seats is a valid month: the account still
    owes add-ons and commits.
@@ -101,7 +104,7 @@ the order rows happen to be summed in, or on how a query is restructured.
    effective at month end, else no ladder. Units in a band = `GREATEST(0,
    LEAST(net_volume, to_units) − GREATEST(from_units − 1, 0))`, with a NULL
    `to_units` read as unbounded — bands are continuous with an inclusive top;
-   volume no band covers (ACC-00027's gap) is unrated. A SKU with no ladder
+   volume no band covers (CMP-00311's Analytics gap) is unrated. A SKU with no ladder
    rates all net volume at `dim_sku.standard_rate`.
 7. **Negotiated discount** — every rated amount is multiplied by
    `pct_of_list_rate / 100` as of month end, **except** a `custom_tier` band in
@@ -125,5 +128,5 @@ the order rows happen to be summed in, or on how a query is restructured.
     seat + usage + addon + commit_charge − commit_applied`; a credit consumes
     `LEAST(remaining, pre_credit_total − consumed by earlier credits this
     month)`, its remainder carries to the next month, and whatever is left when
-    it expires is forfeited. A credit issued after the account's churn month is
+    it expires is forfeited. A credit issued after the account's cancellation month is
     never applied.

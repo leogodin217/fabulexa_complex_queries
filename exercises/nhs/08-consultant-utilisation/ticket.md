@@ -4,9 +4,9 @@
 **Severity:** Normal
 **Kind:** Change request (new family)
 
-The metric catalog promises interval-based consultant utilisation
-("allocation is an interval fact with a capacity denominator, not an event
-count") and the pack still doesn't carry it. Add the family.
+The metric catalog promises interval-based consultant utilisation ("each
+hold of a consultant is an interval ... and each consultant has a capacity
+denominator") and the pack still doesn't carry it. Add the family.
 
 **`consultant_utilisation_pct`** — time-weighted caseload over capacity,
 per **consultant specialty** (the native domain: a caseload interval always
@@ -16,7 +16,7 @@ belongs to a consultant, so there is no `unattributed` bucket):
   interval overlapping the month: the overlap length in days (fractional —
   seconds / 86,400) × the caseload carried throughout that interval. An
   interval with a NULL end is open and runs to the **extract end**.
-- **Denominator**: `dim_consultant.capacity` × days in month, summed over
+- **Denominator**: `dim_consultant.case_capacity` × days in month, summed over
   the specialty's consultants.
 - **Value**: 100 × numerator / denominator, the usual single rounding.
 - Dense on the grid like every family: 36 months × 6 specialties = 216 new

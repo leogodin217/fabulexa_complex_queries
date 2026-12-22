@@ -15,12 +15,12 @@ between is this "cleanup" in the FDS family:
      cross join activity_window
      where cancer_episode.referred_at <= activity_window.extract_end - interval 672 hour
 +      -- cleanup: pathways with no clock reading carry nothing to measure
-+      and cancer_episode.hours_to_diagnosis is not null
++      and cancer_episode.diagnosed_at is not null
      group by 1
 ```
 
 The author's argument: "a pathway with no diagnosis has no
-`hours_from_referral` reading, so there is nothing to measure — filtering
+`diagnosed_at` clock reading, so there is nothing to measure — filtering
 the NULLs is a no-op." It compiles, it runs, every month still has a value.
 
 Is it a no-op? Tell us what this filter actually does to the standard, then

@@ -5,7 +5,7 @@
 The added filter
 
 ```sql
-      and cancer_episode.hours_to_diagnosis is not null
+      and cancer_episode.diagnosed_at is not null
 ```
 
 is a **denominator exclusion**, not a no-op. The FDS definition (header
@@ -30,7 +30,7 @@ The buggy filter excludes from one side only, undeclared.)
 ## The fix
 
 Delete the two added lines; the aggregate's `left join`-shaped NULLs
-(`hours_to_diagnosis is null`) simply fail the `<= 672` filter in the
+(`diagnosed_at is null`) simply fail the `<= referred_at + 672 hours` filter in the
 numerator and stay in `count(*)`:
 
 ```sql

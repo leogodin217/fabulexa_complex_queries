@@ -3,31 +3,32 @@
 ## The bug
 
 The patient as-of join in `outpatient_quintile` was rewritten from the
-instant-grain form to a **day-grain join through the `*_date_key` columns**:
+instant-grain form to a **day-grain join on dates**:
 
 ```sql
     join dim_patient
         on dim_patient.patient_id = outpatient_resolution.patient_id
-        and outpatient_resolution.occurred_date_key
-            between dim_patient.valid_from_date_key
-                and coalesce(dim_patient.valid_to_date_key, 99991231)
+        and outpatient_resolution.occurred_date
+            between cast(dim_patient.valid_from as date)
+                and coalesce(cast(dim_patient.valid_to as date), date '9999-12-31')
 ```
 
 `dim_patient` is SCD-2 at **timestamp** grain. 12,693 patient-days carry
 more than one version (a patient can be `in_ed` and `admitted` within one
-afternoon), and on a version boundary the outgoing row's
-`valid_to_date_key` **equals** the incoming row's `valid_from_date_key` —
-they are the same calendar day. A day-grain BETWEEN therefore matches an
+afternoon), and on a version boundary the outgoing row's `valid_to` date
+**equals** the incoming row's `valid_from` date — they are the same
+calendar day. A day-grain BETWEEN therefore matches an
 appointment to *every version that touches that day*: usually two, sometimes
 three. 5,040 resolutions fan out to 10,633 joined rows. The excess is not
 uniform because it lands only on patients whose record was re-versioned on
 their appointment day — which correlates with how much care they were
 receiving.
 
-This is the warehouse README's second trap, stated almost word for word:
+This is the warehouse README's "timestamp-grain" trap, stated almost word for word:
 *"The window is timestamp-grain; the day is not the version... joining or
-deduplicating at day grain through the `*_date_key` columns collapses real
-same-day versions and fans out events."*
+deduplicating at day grain through `*_date_key` columns collapses real
+same-day versions and fans out events."* Casting the instants to dates is
+the same day grain without the keys.
 
 The quintile happens to be constant per patient, so every duplicate carries
 the *same* quintile — the rates shift only because each duplicated
@@ -38,7 +39,7 @@ same wrong join.
 
 ## The fix
 
-Restore the instant-grain as-of join (and drop `occurred_date_key` from
+Restore the instant-grain as-of join (and drop `occurred_date` from
 `outpatient_resolution`, which only the buggy join needed):
 
 ```sql
