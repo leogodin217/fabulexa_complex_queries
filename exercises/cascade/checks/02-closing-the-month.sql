@@ -510,7 +510,7 @@ group by txt;
 insert into line
 select 30, case
         when not four_right and fifth_there then '[not yet] First get the four amounts right. The column that makes the lines add up comes after that.'
-        when four_right and not fifth_there then '[not yet] The lines do not all add up yet: sales minus credited minus paid minus still owed. That is step 2 in the ticket. (hint 5)'
+        when four_right and not fifth_there then '[not yet] The lines do not all add up yet: sales minus credited minus paid minus still owed. That is step 2 in the ticket. (hint 5, and hint 4 for empty values)'
         when four_right and fifth_right then '[ok]      The fifth amount is right too: every line adds up.'
         when four_right and fifth_is_whole_bill then '[not yet] The fifth amount comes from the right bills, but with it the lines do not add up. Did something come off those bills before? (hint 6)'
         when four_right and fifth_is_empty then '[not yet] Your fifth amount is 0 or empty in every month. A calculation with an empty value in it gives an empty value. (hint 4)'

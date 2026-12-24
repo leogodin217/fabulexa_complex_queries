@@ -31,7 +31,9 @@ A `with` helps: it gives a small query a name, and you can use it like a table.
 
 ```sql
 with payment as (
-    select ...
+    select invoice_id, sum(amount_applied_cents) as paid_cents
+    from fact_payment_application
+    group by invoice_id
 ),
 credit as (
     select ...

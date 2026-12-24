@@ -87,6 +87,8 @@ them from a file of your own with `scripts/run.sh`.
   last in the afternoon of 30 September 2026.
 - **Are the sales right?** Take one month, and add up its bills in `dim_invoice`
   alone, without any join. You must get the sales on that line of your report.
+  If you do not, take the other tables out of your report, and put them back one
+  at a time.
 - **Does each line add up?** Take sales minus credited minus paid minus still owed. After step 1, whatever is left over must come from bills that you can
   point at. After step 2, nothing may be left over.
 

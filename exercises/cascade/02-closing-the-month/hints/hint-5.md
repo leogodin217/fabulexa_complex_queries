@@ -21,7 +21,7 @@ where ...
 ```
 
 `<>` means "is not the same as". If you get no rows, or too few to explain
-the whole amount, look for a missing `coalesce`: a comparison with an empty value
+the whole amount, look for a missing `coalesce` (hint 4): a comparison with an empty value
 lets no row through.
 
 What do these bills have in common? Look up what that word means in the

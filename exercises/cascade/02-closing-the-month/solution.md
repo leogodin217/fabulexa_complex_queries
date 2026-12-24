@@ -130,7 +130,8 @@ order by i.issued_at;
 It gives 17 bills, and all of them have the status `written_off`. Five are of
 Glisan Filter and twelve of The Mill Pond Inn. Both ran out of money in October
 2026. In December Cascade closed their accounts, gave up the money and set the
-balance of these bills to zero.
+balance of these bills to zero. (The ticket does not ask for the dates. They are
+in `fact_account_standing`, which has every status a customer went through.)
 
 So nothing is wrong with the data, and nothing is wrong with your query. The
 money was not paid and is not owed. It is lost, so it needs a column of its own.
