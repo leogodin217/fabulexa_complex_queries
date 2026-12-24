@@ -173,8 +173,8 @@ Somebody can say this to you in the meeting, and it is not a bad point:
 The first part has an answer: agree now, before anybody knows the next numbers, which
 number is for which question. Then nobody can pick.
 
-What speaks for the rest: people will go on saying "sales", whatever a report says, and then it
-is good when the word means one thing. What speaks against it: an order of 31 August is
+What speaks for the rest: people will go on saying "sales", whatever a report says, and
+then it is good when the word means one thing. What speaks against it: an order of 31 August is
 then a sale of September, because the bill comes when the last box has left the
 warehouse. Somebody who asks "how did we sell in August?" does not expect that.
 
@@ -307,4 +307,5 @@ order by sales_month;
 
 "Billed later" gives no line at all for December, and "no bill yet" none for October and
 November. A plain `JOIN` on the month then drops those months from the report. Use a
-`LEFT JOIN`, and `coalesce(..., 0)` for the empty amounts.
+`LEFT JOIN`, and `coalesce(..., 0)` for the empty amounts. The same is true for the very first month of
+the data, October 2025: it has nothing that was ordered earlier.
