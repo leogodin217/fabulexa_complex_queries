@@ -15,6 +15,7 @@ Nobody knows 56 tables on the first day. Each exercise names the few you need.
 | # | Exercise | What you practice |
 |---|---|---|
 | 01 | [The sales review](01-the-sales-review/ticket.md) | joins, a date filter, `GROUP BY` |
+| 02 | [Closing the month](02-closing-the-month/ticket.md) | several tables in one report, and a report that has to add up |
 
 More is coming. All of it will be about this same company, so what you learn
 about the tables stays useful.
