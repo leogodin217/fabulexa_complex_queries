@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-SQL teaching exercises in two track shapes. The **tier track** (saas-billing): for each
+SQL teaching exercises in three track shapes. The **ticket track** (cascade) is for newer
+learners and the place to start: a message from a person, an empty `my_query.sql`, hints, a
+solution and a check in plain words. The **tier track** (saas-billing): for each
 tier, a clean `reference.sql` and an `inherited.sql` (the same result after years of
 "maintenance"), plus an exact grader; the track also carries numbered debug tickets
 (`exercises/saas-billing/NN-*/`: `ticket.md` + `query.sql` + `solution.md`) — a tier's
@@ -27,6 +29,7 @@ scripts/run.sh   <name> <query.sql>                              # run a query, 
 scripts/run.sh   <name> <query.sql> out.csv                      # ...or CSV to a file
 scripts/check.sh saas-billing <tier> <candidate.sql>             # tier grader: EQUAL / DIFFERENT, exit 0 only on EQUAL
 scripts/check-pack.sh nhs <expected.sql> <candidate.sql>         # pack grader: same verdict, any two bare SELECTs
+scripts/check-answer.sh cascade <NN> [candidate.sql]             # ticket track: plain words, exit 0 only when all is right
 ```
 
 `<tier>` is `beginner`, `intermediate`, or `advanced`. Sanity-check the saas track with
@@ -67,6 +70,28 @@ missing/unexpected). Consequences:
   (`SHA256`, `TAG`) and here.
 
 ## Structure of the exercise queries
+
+### cascade (ticket track)
+
+- The learner knows `JOIN` and `GROUP BY` from tutorials and has never had a real ticket.
+  Plain words and short sentences everywhere, no jargon, no jokes about mistakes.
+- An exercise is `NN-name/` with `ticket.md`, `my_query.sql` (one comment line, nothing
+  else; never commit an answer in it), `hints/hint-N.md` (one file each, so that an editor
+  does not show them all at once; no titles in the ticket) and `solution.md`.
+- The ticket gives the counting rule in the sender's words, and a way for learners to test
+  their own result before the check. Anything that can fail a learner is said in the
+  ticket, a hint or the dictionary. The ticket does not warn of a trap in the data.
+- An exercise speaks only of itself. No file, comment or commit message says what a later
+  exercise will be about; the README says "more is coming" and no more.
+- `checks/NN-name.sql` is run by `scripts/check-answer.sh` on the result of the learner's
+  query, one JSON object per row. Names and order of columns, types, rounding, a semicolon
+  or extra columns must not fail anybody unless the ticket asked for them. It prints what is
+  right and what is not, never an expected amount, a missing name or the cause of the trap.
+  Its last line begins with `All right.` only when everything is right.
+- Sanity-check: the query in each `solution.md` must be `All right.`, and so must the same
+  report in other spellings (long and wide, cents and dollars, no aliases, a CTE); each
+  likely mistake must get a message that helps. The numbers in a solution come from the
+  warehouse: run them again when it changes.
 
 ### nhs (pack track)
 

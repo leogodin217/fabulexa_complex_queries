@@ -28,6 +28,11 @@ fictional SaaS company. NHS represents a National Health Services of England Tru
 
 ## Exercises
 
+**New here? Start with [Cascade Coffee Supply](exercises/cascade/README.md).** These are for you if you know
+`SELECT`, `JOIN` and `GROUP BY` from tutorials and want to try the work as it is in a company: a message from
+somebody who needs a number, and a database you have not seen before. There are hints, and a check that tells you
+in plain words what is right and what is not. The other two sets are harder.
+
 [SaaS Billing](exercises/saas-billing/README.md). This one is tough. 
 These are tough. Tough enough that I created the dataset and it is still confusing. That tough. 
 They are designed to allow practicing something we'll all encounter. Complex queries that are 
@@ -56,10 +61,11 @@ the queries and create your own comparison query. It's your learning journey. Ow
 
 ```
 datasets/<name>/      README.md (data dictionary + spec) · setup.sh / setup.bat · PROVENANCE.md
+exercises/cascade/    README.md (start here) · NN-*/ (ticket.md + my_query.sql + hints/ + solution.md) · checks/ (used by the check; holds the answers)
 exercises/saas-billing/      README.md · CONVENTIONS.md · <tier>/reference.sql · <tier>/inherited.sql · NN-*/ (ticket.md + query.sql + solution.md)
 exercises/saas-billing/personas/   manager.md · finance.md · data-engineer.md · examples.md (ask-a-colleague prompts)
 exercises/nhs/        README.md · spec.md · reference/performance_pack.sql · check.sql · NN-*/ (ticket.md + query.sql + solution)
-scripts/              run.sh / run.bat · check.sh / check.bat (tier grader) · check-pack.sh / check-pack.bat (pack grader)
+scripts/              run.sh / run.bat · check.sh / check.bat (tier grader) · check-pack.sh / check-pack.bat (pack grader) · check-answer.sh / check-answer.bat (cascade)
 ```
 
 ### But Wait, There's More!
@@ -76,6 +82,16 @@ In short, this isn't a product. It is a resource with an ecosystem of resources 
 
 ## Quick start
 
+The first exercise, for newer learners:
+
+```bash
+datasets/cascade/setup.sh                            # downloads warehouse.duckdb (~32 MB) and verifies it
+# read exercises/cascade/01-the-sales-review/ticket.md and write your query in my_query.sql beside it
+scripts/check-answer.sh cascade 01                   # says what is right and what is not
+```
+
+The billing exercises:
+
 ```bash
 datasets/saas-billing/setup.sh                       # downloads warehouse.duckdb (~76 MB) and verifies it
 scripts/run.sh   saas-billing exercises/saas-billing/beginner/inherited.sql
@@ -88,6 +104,7 @@ Windows: `setup.bat`, `run.bat`, `check.bat` — same arguments use \ instead of
 
 | Name | What it is | Tracks |
 |---|---|---|
+| [`cascade`](datasets/cascade/README.md) | A coffee equipment wholesaler over fifteen months: customers, orders, deliveries, bills, repairs and staff, in 56 tables | [exercises for newer learners](exercises/cascade/README.md), the place to start |
 | [`saas-billing`](datasets/saas-billing/README.md) | A B2B SaaS vendor's billing warehouse over five years — accounts, seats, a metered usage firehose, tier ladders, promotions, commits and credits; the facts of a monthly invoice, never the invoice itself | [billing query exercises](exercises/saas-billing/README.md), three tiers |
 | [`nhs`](datasets/nhs/README.md) | An acute NHS hospital trust over three years — A&E, inpatient wards, outpatient clinics, diagnostics, cancer and surgical pathways, with an SCD-2 patient dimension and a calibrated NHS metric catalog (4-hour standard, cancer waits, DM01, readmissions, occupancy, tariff income, IMD inequality gradients) | [performance-pack maintenance exercises](exercises/nhs/README.md), 10 tickets |
 
