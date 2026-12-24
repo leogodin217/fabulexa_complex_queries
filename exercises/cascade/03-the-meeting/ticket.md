@@ -34,15 +34,13 @@
 
 ## What you start with
 
-Your own queries, from `01-the-sales-review/my_query.sql` and
+Your own queries, in `01-the-sales-review/my_query.sql` and
 `02-closing-the-month/my_query.sql`. Desmond leads the sales team, and asked what the
-reps sold in each month. Philip looks after the accounts, and asked what was billed in
-each month and what of it is paid.
+reps sold in each month. Philip looks after the accounts, and asked what was billed.
 
-Did you not do those two? Then use the two small queries in the folder `ready/`:
-`desmond.sql` and `philip.sql`. But it is better with your own: then it is your two
-reports that do not agree. If you have the time, do
-[01](../01-the-sales-review/ticket.md) and [02](../02-closing-the-month/ticket.md) first.
+Did you not do [01](../01-the-sales-review/ticket.md) and
+[02](../02-closing-the-month/ticket.md)? Do them first if you have the time: then it is
+your own two reports that do not agree. If not, use the two small queries in `ready/`.
 
 ## The tables
 
@@ -126,15 +124,15 @@ Each query gives two columns: the month and the amount.
 ### Step 3: decide
 
 File: `3-decision.md`. No SQL this time. Below the form you write what you will say on
-the 27th: one sentence for each number that says exactly what it counts, and a few
-sentences for Marian on what to do from now on.
+the 27th: the reason for each difference, one sentence for each number that says exactly
+what it counts, and three to six sentences for Marian on what to do from now on.
 
 When two numbers with the same name are different, there are three possible reasons:
 
 | The reason | What you do |
 |---|---|
 | They count the same thing in the same way, but one has rows in it that the other leaves out | Keep one number, and say which filter is on |
-| They count on another day, or another amount, or another thing | They are two numbers. Give each a name of its own |
+| They count on another day, or another amount, or another thing | They are two numbers. Give each a name of its own. (If only the amount is different, you can also agree on one amount) |
 | One of them has a mistake in it | Mend it |
 
 Which one is it for each column of your bridge? Is there a `WHERE` that turns
@@ -155,7 +153,8 @@ the month, Desmond's number, the three amounts of the bridge, and Philip's numbe
 to September is enough for now. Give the two numbers the names you chose in step 3: any
 names will do, as long as nobody can take one for the other.
 
-You have all the parts already. Put them together.
+You have all the parts already. Put them together in one `with`, and join them on the
+month, as in step 1.
 
 **Check it yourself.** Add one more column: Desmond's number, minus billed later, plus
 ordered earlier, plus delivery charges, minus Philip's number. It must be 0 in every
@@ -163,12 +162,9 @@ line. You can leave it in the report.
 
 ## About the check
 
-It looks at the five queries, says what is right and what is not, and does not show the
-answer. The order and the names of the columns make no difference. Only in step 4 the two
-numbers must not have the same name. To check one file alone, put its path after the `03`.
-
-It does not read `3-decision.md`. When you are done, compare yours with the one in
-`solution.md`. That one comes with the best reasons against it.
+It does not show the answer. The order and names of the columns are free, but in step 4 the
+two numbers must not have the same name. To check one file alone, put its path after the
+`03`. It does not read `3-decision.md`: compare that with `solution.md`.
 
 Stuck? The hints are in `hints/`, about one for each query: 1 for step 1, 2 to 4 for
 step 2, 5 for step 3 and 6 for step 4.

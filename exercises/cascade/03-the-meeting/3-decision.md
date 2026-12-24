@@ -8,6 +8,14 @@
 | August | | | | | |
 | September | | | | | |
 
+## The reasons
+
+Which of the three reasons is it: other rows, another day or amount, or a mistake?
+
+- **Billed later, ordered earlier:**
+- **Delivery charges:**
+- **Is there a `WHERE` that turns Desmond's number into Philip's?**
+
 ## The definitions
 
 One sentence for each number. Somebody who has never seen our tables must get the

@@ -143,6 +143,16 @@ cannot.
 
 There is more than one good answer. This is one.
 
+> **The reasons**
+>
+> - **Billed later, ordered earlier:** another day. Both of them have the order, but in
+>   different months.
+> - **Delivery charges:** another amount. Philip counts them and Desmond does not.
+> - **Is there a `WHERE` that turns Desmond's number into Philip's?** No. A filter takes rows
+>   away. It does not move an order to another month.
+>
+> **The definitions**
+>
 > **Goods ordered:** the goods on all orders that were placed in the month, in dollars,
 > without delivery charges and without the orders that were cancelled.
 >
@@ -150,7 +160,9 @@ There is more than one good answer. This is one.
 > dollars, with the delivery charges on them and before any credit notes. No bill is
 > left out.
 >
-> Marian, when somebody asks how much we sold in September, say that customers ordered
+> **For Marian**
+>
+> When somebody asks how much we sold in September, say that customers ordered
 > 18.5 percent more than in August. The 29.2 percent is right too, but it answers another
 > question: how much more we billed. Orders for $77,050 were placed in August and billed in
 > September, so on Philip's page August is smaller and September is bigger. The delivery
@@ -265,10 +277,6 @@ use it every month, take the dates out of the `WHERE` in every part, and write
 too. With `month()` alone, an order of December with a bill of January goes wrong, because
 1 is not greater than 12. The newest month also needs one more column, for the orders that
 have no bill yet. The last part of this page is about that.
-
-Such a query can be saved in the database as a *view*: a query with a name. One line in
-front of it is enough, `create view monthly_sales as`. Then nobody copies the query, and
-there is only one place where the rule is written.
 
 **To remember:** when two reports do not agree, do not begin with "who is wrong?". Put them
 next to each other, and explain the difference line by line until nothing is left. Then
