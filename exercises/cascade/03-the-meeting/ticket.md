@@ -35,13 +35,14 @@
 ## What you start with
 
 Your own queries, from `01-the-sales-review/my_query.sql` and
-`02-closing-the-month/my_query.sql`.
+`02-closing-the-month/my_query.sql`. Desmond leads the sales team, and asked what the
+reps sold in each month. Philip looks after the accounts, and asked what was billed in
+each month and what of it is paid.
 
-Did you not do those two? There is a small query for each in the folder `ready/`:
-`desmond.sql` and `philip.sql`. You can go on with them. But the exercise is better
-with your own: then it is your two reports that do not agree. If you have the time,
-do [01](../01-the-sales-review/ticket.md) and [02](../02-closing-the-month/ticket.md)
-first.
+Did you not do those two? Then use the two small queries in the folder `ready/`:
+`desmond.sql` and `philip.sql`. But it is better with your own: then it is your two
+reports that do not agree. If you have the time, do
+[01](../01-the-sales-review/ticket.md) and [02](../02-closing-the-month/ticket.md) first.
 
 ## The tables
 
@@ -52,26 +53,22 @@ Two tables are enough.
 | [`dim_order`](../../../datasets/cascade/README.md#dim_order) | order | `order_id`, `placed_at`, `status`, `amount_cents` (the goods), `delivery_charge_cents` |
 | [`dim_invoice`](../../../datasets/cascade/README.md#dim_invoice) | bill | `invoice_id`, `order_id`, `issued_at`, `amount_cents` (the whole bill), `delivery_charge_cents` (the part of it that is for delivery) |
 
-- The `order_id` on a bill says which order it is for. An order has one bill at
-  most. A cancelled order has none.
+- The `order_id` on a bill says which order it is for. The bill is made when the last
+  box of the order leaves the warehouse, on the same day or some days later.
+- Every order of these three months has one bill by now. Only the cancelled ones have
+  none.
 - Look out: both tables have an `amount_cents`, and they are not the same. On the
   order it is the goods. On the bill it is the goods and the delivery charge.
 - `_cents` is money in whole cents: `10950` is $109.50.
 
 ## Do it in four steps
 
-You write five small queries, each in a file of its own. The files are there and
-wait for you. Run the check after each one. It looks at every file you have
-written so far:
-
-```bash
-scripts/check-answer.sh cascade 03
-```
-
-To see what a query gives:
+You write five small queries, each in a file of its own. The files are there and wait for
+you. To see what a query gives, and to check everything you have written so far:
 
 ```bash
 scripts/run.sh cascade exercises/cascade/03-the-meeting/1-side-by-side.sql
+scripts/check-answer.sh cascade 03
 ```
 
 In each file, July to September 2026, one line for each month, amounts in dollars.
@@ -81,21 +78,24 @@ In each file, July to September 2026, one line for each month, amounts in dollar
 File: `1-side-by-side.sql`. Three columns: the month, sales as Desmond has them,
 sales as Philip has them.
 
-From your first query you need only the sum of each month, so the reps can go. From
-the second you need only the month and the sales.
+From the first query you need only the sum of each month, so the names of the reps can
+go. From the second you need only the month and the sales. That gives you two small
+results with three lines each. (The two in `ready/` are that small already.) Join the two
+results on the month. If you have never joined the results of two queries, open hint 1
+now. It shows how.
 
 **Check it yourself.** Work out the growth from August to September in both columns.
 Do you get what Marian heard in the meeting?
 
-Then put your two old queries next to each other and read them. What does each one
+Then put the two old queries next to each other and read them. What does each one
 count, on which day, and which amount does it take? Write down every difference you
-see before you go on.
+see, before you read step 2.
 
 ### Step 2: from one number to the other
 
 Start at Desmond's number and walk to Philip's, one reason at a time. This is
 called a *bridge*. Here it is as a form. Each column in the middle is one small
-query:
+query. The same form is at the top of `3-decision.md`, so that you can fill it in:
 
 | Month | Desmond's sales | minus: billed later | plus: ordered earlier | plus: delivery charges | Philip's sales |
 |---|---:|---:|---:|---:|---:|
@@ -120,20 +120,20 @@ Each query gives two columns: the month and the amount.
   line of 2a must it be, and in which line of 2b?
 - An order that leaves one month has to arrive in another. Compare August in 2a with
   September in 2b.
-- Fill in the form. Does every line end at Philip's number, to the cent?
+- Fill in the form in `3-decision.md`. Does every line end at Philip's number, to the
+  cent?
 
 ### Step 3: decide
 
-File: `3-decision.md`. No SQL this time. You write what you will say on the 27th:
-one sentence for each number that says exactly what it counts, and a few sentences
-for Marian on what to do from now on.
+File: `3-decision.md`. No SQL this time. Below the form you write what you will say on
+the 27th: one sentence for each number that says exactly what it counts, and a few
+sentences for Marian on what to do from now on.
 
-When two numbers with the same name are different, there are three possible
-reasons:
+When two numbers with the same name are different, there are three possible reasons:
 
 | The reason | What you do |
 |---|---|
-| They count the same thing in the same way, but one leaves some of the rows out | Keep one number, and say which filter is on |
+| They count the same thing in the same way, but one has rows in it that the other leaves out | Keep one number, and say which filter is on |
 | They count on another day, or another amount, or another thing | They are two numbers. Give each a name of its own |
 | One of them has a mistake in it | Mend it |
 
@@ -151,8 +151,9 @@ explain.
 ### Step 4: build it once
 
 File: `4-sales-report.sql`. The report for both of them. One line for each month:
-the month, Desmond's number, the three amounts of the bridge, and Philip's number.
-Give the two numbers the names you chose in step 3.
+the month, Desmond's number, the three amounts of the bridge, and Philip's number. July
+to September is enough for now. Give the two numbers the names you chose in step 3: any
+names will do, as long as nobody can take one for the other.
 
 You have all the parts already. Put them together.
 
@@ -162,14 +163,9 @@ line. You can leave it in the report.
 
 ## About the check
 
-It looks at the five queries. It says what is right and what is not, and does not show
-the answer. The order of the columns and of the lines makes no difference. The names of
-the columns count only for the two numbers in step 4. If you want to work on one
-file, name it:
-
-```bash
-scripts/check-answer.sh cascade 03 exercises/cascade/03-the-meeting/2a-billed-later.sql
-```
+It looks at the five queries, says what is right and what is not, and does not show the
+answer. The order and the names of the columns make no difference. Only in step 4 the two
+numbers must not have the same name. To check one file alone, put its path after the `03`.
 
 It does not read `3-decision.md`. When you are done, compare yours with the one in
 `solution.md`. That one comes with the best reasons against it.

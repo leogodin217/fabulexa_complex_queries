@@ -27,6 +27,7 @@ if not exist "%check%" (echo no %check% 1>&2 & exit /b 2)
 
 set "answer=%TEMP%\fcq-answer-%RANDOM%.json"
 set "said=%TEMP%\fcq-said-%RANDOM%.txt"
+set "all=%TEMP%\fcq-all-%RANDOM%.txt"
 rem A single quote in the path is written twice inside SQL.
 set "answer_sql=%answer:'=''%"
 
@@ -45,34 +46,35 @@ if not defined place set place=%folder%
 if "%place:~-1%"=="\" set place=%place:~0,-1%
 if not exist "%place%" (echo no such file: %place% 1>&2 & exit /b 2)
 if exist "%place%\" goto :all_steps
-for %%f in ("%place%") do set file=%%~nxf
-if not exist "%folder%\%file%" (echo I cannot tell which step %place% is for. Give it the same name as the file in %folder%. 1>&2 & exit /b 2)
-echo Checking %place%
-echo.
-findstr /v /r /c:"^[ 	]*--" /c:"^[ 	]*$" "%place%" >nul 2>nul
-if errorlevel 1 (echo This file is still empty. Write your query in it, save it and check again.& exit /b 1)
-for /f "delims=-" %%s in ("%file%") do set step=%%s
-call :check_one "%place%" "%step%"
-exit /b %errorlevel%
-
-:all_steps
 echo Checking the queries in %place%
-set open=
-for /f "delims=" %%f in ('dir /b /on "%folder%\*.sql"') do call :one_of_all "%%f"
 echo.
+set open=
+rem The last file with a query in it is shown in full.
+set last=
+for /f "delims=" %%f in ('dir /b /on "%folder%\*.sql"') do call :find_last "%%f"
+for /f "delims=" %%f in ('dir /b /on "%folder%\*.sql"') do call :one_of_all "%%f"
 if defined open (echo Not finished yet: %open:~2%.& exit /b 1)
 echo All right. Every query is right.
 exit /b 0
 
+:find_last
+findstr /v /r /c:"^[ 	]*--" /c:"^[ 	]*$" "%place%\%~1" >nul 2>nul
+if not errorlevel 1 set last=%~1
+exit /b 0
+
 rem one_of_all name: a file without a line of SQL is still empty
 :one_of_all
-echo.
 findstr /v /r /c:"^[ 	]*--" /c:"^[ 	]*$" "%place%\%~1" >nul 2>nul
 if errorlevel 1 (echo %~1: still empty.& set "open=%open%, %~1"& exit /b 0)
-echo %~1
 for /f "delims=-" %%s in ("%~1") do set step=%%s
-call :check_one "%place%\%~1" "%step%"
-if errorlevel 1 set "open=%open%, %~1"
+call :check_one "%place%\%~1" "%step%" > "%all%" 2>&1
+set rc=%errorlevel%
+if "%rc%"=="0" if not "%~1"=="%last%" (echo %~1: all right.& del "%all%"& exit /b 0)
+echo %~1
+type "%all%"
+echo.
+del "%all%" 2>nul
+if not "%rc%"=="0" set "open=%open%, %~1"
 exit /b 0
 
 rem check_one query step: the step is empty when the exercise has one query

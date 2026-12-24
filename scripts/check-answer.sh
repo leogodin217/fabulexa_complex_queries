@@ -70,21 +70,25 @@ if [ -f "$place" ]; then
   if check_one "$place" "${step%%-*}"; then exit 0; else exit 1; fi
 fi
 echo "Checking the queries in $place"
+echo
+last=""                             # the last file with a query in it: that one is shown in full
+for f in "$folder"/[0-9]*.sql; do
+  if ! is_empty "$place/$(basename "$f")"; then last=$(basename "$f"); fi
+done
 open=""
-gap=$'\n'                          # a blank line around each query that is checked
 for f in "$folder"/[0-9]*.sql; do
   name=$(basename "$f")
   if is_empty "$place/$name"; then
-    printf '%s%s\n' "$gap" "$name: still empty."
-    gap=""
+    echo "$name: still empty."
     open="$open, $name"
-    continue
+  elif said=$(check_one "$place/$name" "${name%%-*}" 2>&1); then
+    if [ "$name" = "$last" ]; then printf '%s\n%s\n\n' "$name" "$said"; else echo "$name: all right."; fi
+  else
+    printf '%s\n%s\n\n' "$name" "$said"
+    open="$open, $name"
   fi
-  printf '\n%s\n' "$name"
-  gap=$'\n'
-  check_one "$place/$name" "${name%%-*}" 2>&1 || open="$open, $name"
 done
-echo
+[ "$name" = "$last" ] || echo       # after a full one there is a blank line already
 if [ -n "$open" ]; then
   echo "Not finished yet: ${open#, }."
   exit 1

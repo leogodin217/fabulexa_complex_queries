@@ -1,5 +1,13 @@
 # What we call sales
 
+## The bridge
+
+| Month | Desmond's sales | minus: billed later | plus: ordered earlier | plus: delivery charges | Philip's sales |
+|---|---:|---:|---:|---:|---:|
+| July | | | | | |
+| August | | | | | |
+| September | | | | | |
+
 ## The definitions
 
 One sentence for each number. Somebody who has never seen our tables must get the

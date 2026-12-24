@@ -12,8 +12,9 @@ order by o.placed_at desc
 limit 20;
 ```
 
-Every row is one order, with both of its days. For most of them the two days are in
-the same month. For some they are not, and those are the ones you want.
+Every row is one order, with both of its days. These are the last orders of September.
+Some have their bill in September too. Others have it in October, and those are the ones
+you want.
 
 **Later month.** `month()` works on both days. Keep the rows where the month of the bill
 comes after the month of the order:

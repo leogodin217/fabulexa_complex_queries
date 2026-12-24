@@ -15,7 +15,7 @@ right:
 2. Billed later is taken away, the other two are added.
 3. Is what is left over the same as one of your amounts, or twice as much? Then that
    one is missing, or has the wrong sign.
-4. Is only a little left over, $60 or $120? Then the delivery charges of some bills are
+4. Is only a little left over, between $60 and $120? Then the delivery charges of some bills are
    in it twice: once in 2b and once in 2c.
 
 Next: hint 5 is about step 3.

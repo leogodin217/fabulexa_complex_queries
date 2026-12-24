@@ -3,7 +3,7 @@
 **Make each query small first.** You need two results with three lines each: the
 month and the sales.
 
-- From the query for Desmond, keep the `where` and the sum. Take out the names, the
+- From the query for Desmond, keep the `where` and the sum. If it is your own from 01, take out the names, the
   territories and the joins that brought them in: everything you still need is in
   `dim_order`. If you had a column for each month, take one plain
   `sum(amount_cents)` and `group by month(placed_at)`.

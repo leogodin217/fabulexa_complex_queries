@@ -37,7 +37,7 @@ copy them in.
 
 Add one part at a time and run it each time, so that you know where an error comes from.
 
-**The names.** The check wants a different name for each of the two numbers. The column
+**The names.** Each of the two numbers needs a name of its own. The column
 gets its name from `as`. Without it, DuckDB makes up something like
 `sum(amount_cents)`.
 

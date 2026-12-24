@@ -409,7 +409,8 @@ select 10, '[ok]      There is one line for each month: July, August and Septemb
 from verdict where readable and n_months = 3 and n_other_months = 0 and not has_repeated
 union all
 select 11, '[not yet] I see no line for '
-        || (select string_agg(long, ' or ' order by mon) from month_name where mon not in (select mon from month_row where mon is not null and yr = 2026)) || '.'
+        || (select string_agg(long, ' or ' order by mon) from month_name where mon not in (select mon from month_row where mon is not null and yr = 2026))
+        || case when n_other_months > 0 and step in ('2a', '2b') then ', and there is a line for a month outside July to September 2026.' else '.' end
 from verdict where readable and n_months < 3
 union all
 select 11.1, case
@@ -425,7 +426,7 @@ union all
 select 12, '[not yet] There are months in it outside July to September 2026.'
     || case step when '1' then ' (hint 1)' when '2a' then ' Look at the dates in your WHERE, and at the month you group by. (hint 2)'
                  when '2b' then ' Look at the dates in your WHERE, and at the month you group by. (hint 3)' when '2c' then ' (hint 4)' else '' end
-from verdict where readable and n_other_months > 0
+from verdict where readable and n_other_months > 0 and not (n_months < 3 and step in ('2a', '2b'))
 union all
 select 13, '[not yet] A month has more than one line. One is enough: look at what is in your GROUP BY'
     || case when step = '1' then ', and take out the reps and their names' else '' end || '. For now I add the lines of a month together.'
