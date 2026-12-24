@@ -3,7 +3,7 @@
 **The dates.** `issued_at` is a day **with a time**. `'2026-09-30'` is a day
 without one, and DuckDB reads it as midnight, when 30 September begins. A filter
 with `between '2026-07-01' and '2026-09-30'` loses the bills of that last day. Say
-where the first month begins, and where the next one after the last begins:
+where July begins, and where October begins:
 
 ```sql
 where issued_at >= '2026-07-01'
@@ -11,11 +11,12 @@ where issued_at >= '2026-07-01'
 ```
 
 **The year.** `month(issued_at)` gives 7, 8 or 9, but it does not know the year.
-There are bills from the summer of 2025 in the table too. Keep the dates in
+The table also has bills from the summer of 2025, that were still open when this
+data begins. Keep the dates in
 the `WHERE`, and use `month()` only to make the three lines.
 
 **Which day.** A bill has two days: `issued_at`, when it was sent, and `due_at`,
-when it should be paid. Philip goes by the day it was issued.
+when it should be paid. The ticket asks for the day it was issued.
 
 **The whole bill.** `amount_cents` is everything on the bill. The delivery charge
 is already in it. `delivery_charge_cents` only tells you how much of the bill that

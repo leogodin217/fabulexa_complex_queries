@@ -26,8 +26,8 @@ from fact_payment_application
 group by invoice_id
 ```
 
-Do the same for the credit notes. Then join these two results to `dim_invoice`,
-each in brackets or in a `with`:
+Do the same for the credit notes. Then join these two results to `dim_invoice`.
+A `with` helps: it gives a small query a name, and you can use it like a table.
 
 ```sql
 with payment as (
@@ -41,6 +41,9 @@ from dim_invoice as i
 left join payment as p on p.invoice_id = i.invoice_id
 ...
 ```
+
+`sum(distinct ...)` does not help. It leaves out every amount that is there
+already, also when it belongs to another bill.
 
 **The month.** You need no date from the payments or the credit notes. Once they
 are joined to their bill, the month of the bill is on the same row.

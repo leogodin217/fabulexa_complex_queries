@@ -20,8 +20,9 @@ where ...
       <> i.balance_cents
 ```
 
-`<>` means "is not the same as". If you get no rows, look for a missing
-`coalesce`: a comparison with an empty value lets no row through.
+`<>` means "is not the same as". If you get no rows, or too few to explain
+the whole amount, look for a missing `coalesce`: a comparison with an empty value
+lets no row through.
 
 What do these bills have in common? Look up what that word means in the
 [table of the bills](../../../../datasets/cascade/README.md#dim_invoice).

@@ -4,8 +4,8 @@
 
 ```sql
 -- Philip: the lines of the three months add up, once you count what was written
--- off. That is $4,844.00 on 17 bills, from two customers who have closed their
--- account: Glisan Filter and The Mill Pond Inn. July and August are finished. For
+-- off. That is $4,844.00 on 17 bills, from two customers who went out of
+-- business: Glisan Filter and The Mill Pond Inn. July and August are finished. For
 -- September, 20 bills are still open, together $26,645.50.
 with credit as (
     select invoice_id, sum(amount_cents) as credited_cents
@@ -41,8 +41,8 @@ order by bill_month;
 | 8 | 655,908.50 | 3,852.00 | 648,422.50 | 3,634.00 | 0.00 |
 | 9 | 847,478.50 | 12,002.50 | 808,001.50 | 829.00 | 26,645.50 |
 
-Every line adds up. September: 847,478.50 less 12,002.50 less 808,001.50 less
-829.00 is 26,645.50.
+Every line adds up. September: 847,478.50 minus 12,002.50 minus 808,001.50
+minus 829.00 is 26,645.50.
 
 There are other good ways to write it. You can put the small queries in brackets
 in the `from`, without a `with`. Or you can make three reports by month, one for
@@ -83,11 +83,14 @@ twice, so `sum(i.amount_cents)` counts $20,278.50 two times. In these three
 months, 227 bills were paid in two parts. Two bills have two credit notes; there
 the payment is counted twice too.
 
+Credited and still owed were right in that query, but only by luck. In these
+months, no bill that was paid in two parts has a credit note or an open balance.
+
 When you add up the payments by bill first, there is one row for each bill. Then
 the join cannot repeat anything.
 
-`sum(distinct i.amount_cents)` is no way out. It throws away every bill that
-has the same amount as another one: September would be $648,813.50.
+`sum(distinct i.amount_cents)` does not help. It counts bills with
+the same amount only once: September would be $648,813.50.
 
 **To remember:** before you join, ask how many rows the other table has for one
 row of yours. If it can be more than one, add it up first. And after each join,
@@ -125,17 +128,21 @@ order by i.issued_at;
 ```
 
 It gives 17 bills, and all of them have the status `written_off`. Five are of
-Glisan Filter and twelve of The Mill Pond Inn. Both customers have closed their
-account. Nobody will pay these bills any more, so Cascade has given up the money
-and set the balance to zero.
+Glisan Filter and twelve of The Mill Pond Inn. Both ran out of money in October
+2026. In December Cascade closed their accounts, gave up the money and set the
+balance of these bills to zero.
 
 So nothing is wrong with the data, and nothing is wrong with your query. The
-money was not paid and is not owed. It is lost, and that is a thing of its own.
-Philip needs to see it: if it were hidden in "paid" or in "still owed", that
-amount would be wrong.
+money was not paid and is not owed. It is lost, so it needs a column of its own.
 
-It works for the whole table. There are 18,392 bills, and 18,307 of them add up to
-the cent. The other 85 are the ones that were written off.
+The same is true of the whole table. There are 18,392 bills, and 18,307 of them
+add up to the cent. The other 85 are the ones that were written off.
+
+The fifth column could also be just sales minus credited minus paid minus still
+owed. The amounts are the same. But such a column closes every line, also when a
+join is wrong. With the query that joins everything at once it would say $66,500.50
+for September, and the report would still seem to add up. Only the bills tell you
+the reason.
 
 **To remember:** when a report does not add up by a small amount, do not hide the
 difference. Go down to the single rows until you can say what it is.
@@ -146,21 +153,18 @@ difference. Go down to the single rows until you can say what it is.
   '2026-09-30'` stops at midnight, when 30 September begins. That loses 65 bills
   and $36,225.50.
 - **The year.** `month(issued_at) in (7, 8, 9)` alone also takes the summer of
-  2025. That is 262 more bills, for $144,786.50.
+  2025: bills that were still open when this data begins. That is 262 more bills,
+  for $144,786.50.
 - **Bills without a payment or a credit note.** In these months 39 bills have no
   payment, and 3,590 have no credit note. A plain `JOIN` drops them. A `LEFT JOIN`
-  keeps them.
-- **Empty values.** On a bill without a credit note, `amount_cents -
-  credited_cents` is empty (`NULL`). `coalesce(credited_cents, 0)` puts a zero
-  there.
+  keeps them. On a bill without a credit note,
+  `amount_cents - credited_cents` is empty (`NULL`). `coalesce(credited_cents, 0)`
+  puts a zero there.
 - **Still owed.** Take it from `balance_cents`. If you work it out from the other
   three amounts, the lost money looks as if somebody still owes it, and you never
   see that there is a question.
 - **Written off.** It is what was left of the bill, not the whole bill. Two of the
   17 bills had a credit note before, together $133.00.
-- **The delivery charge** is already in `amount_cents`.
-- **Which month.** Philip asks for the month of the bill, also for the payments and
-  the credit notes. That is why a line can add up: everything on it is about the
-  same bills.
+- **The whole bill.** The delivery charge is already in `amount_cents`.
 - **Rounding.** Round after you add up. If each bill is rounded to whole dollars
   first, September is $113.50 off.

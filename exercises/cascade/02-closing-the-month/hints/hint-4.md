@@ -14,6 +14,6 @@ i.amount_cents - c.credited_cents                -- NULL on a bill without a cre
 i.amount_cents - coalesce(c.credited_cents, 0)   -- what you want
 ```
 
-You need this as soon as you calculate on single bills.
+`coalesce(x, 0)` gives `x`, or 0 when `x` is empty. You need it as soon as you calculate on single bills.
 
 Next: hint 5 is about still owed, and the lines that do not add up.

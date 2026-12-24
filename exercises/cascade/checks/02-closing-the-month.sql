@@ -13,7 +13,8 @@
 --   * dollars or cents, with or without rounding at the end, also as text ($1,234);
 --   * what was credited, paid or written off may have a minus sign;
 --   * total lines are left out;
---   * four right amounts are step 1; the fifth column is step 2;
+--   * four right amounts are step 1; the fifth column is step 2, and an extra column
+--     is taken for it only when its name or its amounts say so;
 --   * it never prints an expected amount, and never says why sales are too high.
 .mode list
 .headers off
@@ -133,6 +134,22 @@ from (
 where mon in (7, 8, 9)
 group by k, measure, mon;
 
+-- sum(distinct ...): equal amounts counted once.
+insert into slip
+select 300000, 1, mon, 'distinct', true, 0, false, false, false, false, measure, cents / 100.0
+from (
+    select 'sales' as measure, month(issued_at) as mon, sum(distinct amount_cents) as cents
+    from dim_invoice where issued_at >= timestamp '2026-07-01' and issued_at < timestamp '2026-10-01' group by 2
+    union all
+    select 'paid', month(i.issued_at), sum(distinct a.amount_applied_cents)
+    from fact_payment_application a join dim_invoice i on i.invoice_id = a.invoice_id
+    where i.issued_at >= timestamp '2026-07-01' and i.issued_at < timestamp '2026-10-01' group by 2
+    union all
+    select 'credited', month(i.issued_at), sum(distinct c.amount_cents)
+    from fact_credit_note c join dim_invoice i on i.invoice_id = c.invoice_id
+    where i.issued_at >= timestamp '2026-07-01' and i.issued_at < timestamp '2026-10-01' group by 2
+);
+
 -- The month in which the bill is due, not the month of the bill.
 insert into slip
 select 200000, 1, mon, 'due', false, 0, false, false, false, false, measure, cents / 100.0
@@ -178,6 +195,7 @@ create temp macro month_of(t) as
         when regexp_matches(t, '(^|[^a-z])(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)')
             then list_position(['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],
                                regexp_extract(t, '(^|[^a-z])(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)', 2))
+        when regexp_matches(t, '^\d{1,2}\.\d{1,2}\.20\d\d') then try_cast(split_part(t, '.', 2) as integer)
         when regexp_matches(t, '^\d{1,2}(\.0+)?$') then try_cast(split_part(t, '.', 1) as integer)
         when regexp_matches(t, '20\d\d|^\d\d[-/]\d\d$')
             then try_cast(regexp_extract(regexp_replace(regexp_replace(t, '20\d\d', ' '), '^26[-/]', ''), '\d+', 0)[1:2] as integer)
@@ -225,7 +243,7 @@ select pos, name, low,
 from col
 where is_number and not is_year
   and pos not in (select pos from month_col)
-  and not regexp_matches(low, '(^|_)(id|key|year|quarter)$')
+  and not regexp_matches(low, '(^|_)(id|key|year|quarter|n|count|nr)$')
   and not (regexp_matches(low, 'count|cnt|^n$|^n_|num|qty|bills$|invoices$|pct|percent|share') and avg_num < 5000);
 
 create temp table reading as
@@ -270,10 +288,21 @@ with free_col as (
     where (is_nameless or says is null) and pos not in (select pos from chosen)
 ), free_measure as (
     select measure, row_number() over (order by ord) as k from measure
-    where measure not in (select measure from chosen)
+    where measure <> 'gone' and measure not in (select measure from chosen)
 )
 select m.measure, c.pos, u.divisor, false
 from free_measure m join free_col c on c.k = m.k, unit u;
+
+-- A column without a telling name that has the whole amount of the written-off bills is a try at the fifth.
+insert into chosen
+select 'gone', r.pos, d.divisor, false
+from reading r
+join whole_bill w on w.mon = r.mon
+cross join (values (1), (100)) d(divisor)
+where r.pos not in (select pos from chosen) and 'gone' not in (select measure from chosen)
+group by r.pos, d.divisor
+having bool_and(abs(abs(r.amount) / d.divisor - w.dollars) <= 1)
+order by r.pos limit 1;
 
 create temp table answer as
 select c.measure, r.mon,
@@ -334,11 +363,13 @@ select
     (select is_right from result where measure = 'gone')                    as fifth_right,
     (select is_there from result where measure = 'gone')                    as fifth_there,
     (select bool_or(divisor = 100) from chosen)                             as in_cents,
-    -- a column that carries the name of one amount and holds another, both ways round
+    -- columns that carry each other's names
     exists (select 1 from chosen c1 join amount_col a1 on a1.pos = c1.pos
             join chosen c2 on c2.measure = a1.says join amount_col a2 on a2.pos = c2.pos
-            where c1.is_exact and c2.is_exact and a1.says <> c1.measure and a2.says = c1.measure
+            where c1.is_exact and c2.is_exact and a1.says <> c1.measure and a2.says <> c2.measure
               and not a1.is_nameless and not a2.is_nameless)                as is_swapped,
+    (select count(distinct divisor) > 1 from chosen where is_exact)         as is_mixed,
+    (select sum(abs(dollars)) = 0 from answer where measure = 'gone')       as fifth_is_empty,
     -- still owed worked out from the other three columns of the report
     (select count(*) > 0 and bool_and(abs(o.dollars - (s1.dollars - c.dollars - p.dollars)) <= 1)
      from answer o join answer s1 on s1.mon = o.mon and s1.measure = 'sales'
@@ -349,8 +380,17 @@ select
      from answer a join whole_bill w on w.mon = a.mon where a.measure = 'gone') as fifth_is_whole_bill
 from shape s;
 
+-- One line for each month and each amount, with the name of the amount in a column.
+create temp table is_tall as
+select exists (
+    select 1 from cell c join col k on k.pos = c.pos
+    where not k.is_number and c.pos not in (select pos from month_col)
+    group by c.pos
+    having bool_or(c.low like '%credit%') and bool_or(regexp_matches(c.low, 'paid|pay'))
+       and count(distinct c.low) between 3 and 6 and count(*) = 3 * count(distinct c.low)) as yes;
+
 create temp table verdict as
-select f.*, n_rows > 0 and n_layouts = 1 and n_month_cols > 0 and n_months > 0 and n_amount_cols > 0 as readable
+select f.*, not (select yes from is_tall) and n_rows > 0 and n_layouts = 1 and n_month_cols > 0 and n_months > 0 and n_amount_cols > 0 as readable
 from fact f;
 
 create temp table line (ord double, txt varchar);
@@ -368,7 +408,10 @@ select 2, case when n_rows = 1 then 'I see one line, and no month on it. The tic
 from verdict where n_rows > 0 and n_layouts = 1 and (n_month_cols = 0 or n_months = 0)
 union all
 select 3, 'I see no column with amounts that I can read. Plain numbers are best.'
-from verdict where n_rows > 0 and n_layouts = 1 and n_month_cols > 0 and n_months > 0 and n_amount_cols = 0;
+from verdict where n_rows > 0 and n_layouts = 1 and n_month_cols > 0 and n_months > 0 and n_amount_cols = 0
+union all
+select 4, 'I see a line of its own for each amount. The ticket asks for one line for each month. Give each amount a column of its own, and check again.'
+from verdict where (select yes from is_tall);
 
 -- How the report is built.
 insert into line
@@ -388,9 +431,12 @@ select 14, '[note]    I left out ' || n_total_rows || case when n_total_rows = 1
 from verdict where readable and n_total_rows > 0
 union all
 select 15, '[note]    Your amounts are in cents. That is fine for this check, but the ticket asks for dollars: divide by 100 before you send it.'
-from verdict where readable and in_cents
+from verdict where readable and in_cents and not is_mixed
 union all
-select 16, '[not yet] Two columns have each other''s name. Look at what each one adds up.'
+select 15, '[not yet] Some amounts are in dollars and some in cents. The ticket asks for dollars: divide each of them by 100.'
+from verdict where readable and is_mixed
+union all
+select 16, '[not yet] Some columns have each other''s name. Look at what each one adds up.'
 from verdict where readable and is_swapped;
 
 -- Which column was taken for which amount, where the name does not say it.
@@ -425,7 +471,7 @@ from (
 ) r,
 lateral (select unnest(advice) as txt, generate_subscripts(advice, 1) as k from (select [
     case when measure = 'owed' and owed_is_worked_out and not is_found
-         then 'It is sales less credited less paid. The ticket asks for the balance on the bills: dim_invoice has a column for it. (hint 5)' end,
+         then 'It is sales minus credited minus paid. The ticket asks for the balance on the bills: dim_invoice has a column for it. (hint 5)' end,
     case when is_found and own_date
          then case when measure = 'paid' then 'The payments are in the month they came in.' else 'The credit notes are in the month they were written.' end
               || ' The ticket asks for the month of the bill. (hint 3)' end,
@@ -441,16 +487,18 @@ lateral (select unnest(advice) as txt, generate_subscripts(advice, 1) as k from 
          then 'The delivery charge is in it, and then added once more: amount_cents is the whole bill. (hint 2)' end,
     case when is_found and delivery = -1
          then 'The delivery charges are not in it. The ticket asks for the whole bill. (hint 2)' end,
-    case when is_found and shape <> 'plain' and loses and off < 0
+    case when is_found and shape not in ('plain', 'distinct') and loses and off < 0
          then 'Some bills are missing: those without a payment or without a credit note. They count too. (hint 4)' end,
-    case when is_found and shape not in ('plain', 'due') and not (loses and off < 0)
+    case when is_found and shape = 'distinct'
+         then '`distinct` leaves out every amount that is there already, also when it belongs to another bill. (hint 3)' end,
+    case when is_found and shape not in ('plain', 'due', 'distinct') and not (loses and off < 0)
          then case when measure = 'sales'
                    then 'Add up the bills of one month in dim_invoice alone, as the ticket says under "Check it yourself". Then add your other tables one at a time, and watch the number. (hint 3)'
                    else 'Add it up from its own table alone, for the bills of one month. Then add your other tables one at a time, and watch the number. (hint 3)' end end,
     case when not is_found and is_near and measure <> 'owed'
-         then 'It is only a few dollars off. This happens when each amount is rounded before they are added up. Add up first, and round last.' end,
+         then 'It is only a few dollars off. This happens when each amount is rounded before they are added up. Add up first, and round last. (hint 2)' end,
     case when not is_found and not (is_near and measure <> 'owed') and not (measure = 'owed' and owed_is_worked_out)
-         then case when n_other_months > 0 then 'Look at the dates first. (hint 2)'
+         then case when n_other_months > 0 or (high_in is not null and low_in is not null) then 'Look at the dates first. (hint 2)'
                    when measure = 'paid' and off > 0 then 'What went to a bill is in fact_payment_application: amount_applied_cents. Add that up alone first, for the bills of one month. (hint 3)'
                    else 'Add it up from its own table alone, for the bills of one month. Then add your joins and filters one at a time, and watch the number. (hint '
                         || case when off > 0 then '3' else '4' end || ')' end end
@@ -462,9 +510,10 @@ group by txt;
 insert into line
 select 30, case
         when not four_right and fifth_there then '[not yet] First get the four amounts right. The column that makes the lines add up comes after that.'
-        when four_right and not fifth_there then '[not yet] The lines do not all add up yet: sales, less credited, less paid, less still owed. That is step 2 in the ticket. (hint 5)'
+        when four_right and not fifth_there then '[not yet] The lines do not all add up yet: sales minus credited minus paid minus still owed. That is step 2 in the ticket. (hint 5)'
         when four_right and fifth_right then '[ok]      The fifth amount is right too: every line adds up.'
         when four_right and fifth_is_whole_bill then '[not yet] The fifth amount comes from the right bills, but with it the lines do not add up. Did something come off those bills before? (hint 6)'
+        when four_right and fifth_is_empty then '[not yet] Your fifth amount is 0 or empty in every month. A calculation with an empty value in it gives an empty value. (hint 4)'
         when four_right then '[not yet] With your fifth amount the lines do not add up. Go down to single bills, and find those that do not fit. (hint 5)'
     end
 from verdict where readable and (four_right or fifth_there);
@@ -472,9 +521,9 @@ from verdict where readable and (four_right or fifth_there);
 insert into line
 select 90, '' union all
 select 91, case
-    when readable and four_right and fifth_right and n_months = 3 and n_other_months = 0 and not has_repeated and not is_swapped
-        then 'All right. This is the report the ticket asks for. Now read solution.md: it shows one way to write it, and what you could tell Philip about the fifth amount.'
-    when readable and four_right and not fifth_there and n_months = 3 and n_other_months = 0 and not has_repeated and not is_swapped
+    when readable and four_right and fifth_right and n_months = 3 and n_other_months = 0 and not has_repeated and not is_swapped and not is_mixed
+        then 'All right. This is the report the ticket asks for. Can you also say which bills are behind the fifth amount, and what happened to them? If not, find that out first. Then read solution.md.'
+    when readable and four_right and not fifth_there and n_months = 3 and n_other_months = 0 and not has_repeated and not is_swapped and not is_mixed
         then 'Step 1 is right. Now go on with step 2, and check again.'
     else 'Not there yet. Change your query, save it and check again.' end
 from verdict;
