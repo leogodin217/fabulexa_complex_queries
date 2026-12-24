@@ -49,6 +49,8 @@ The warehouse has 56 tables. You need five of them at most.
   same name in both tables.
 - `_cents` is money in whole cents: `10950` is $109.50.
 - `placed_at` is a day with a time.
+- There are two ways to the territory: from the rep, or from the city of the
+  customer. Here they give the same, so take the one you like.
 
 Click a table for the meaning of every column. You do not have to read the
 rest of that page.
@@ -67,16 +69,19 @@ scripts/run.sh cascade exercises/cascade/01-the-sales-review/my_query.sql
 
 ## Check it yourself
 
-Do this first, before you run any check. It takes two small queries.
+Do this first, before you run any check. It takes three small queries on
+`dim_order` alone, each with the same `WHERE` as your report.
 
-- **Does it add up?** Take `dim_order` alone, without a join. Keep the orders
-  of the quarter that count, and add up their goods. You get one number. All
-  the lines of your report together must give the same number.
-- **Is the whole quarter in it?** With your own date filter, look up the first
-  and the last `placed_at` that come through. The first must be in the early
-  morning of 1 July, the last in the evening of 30 September.
+- **Is the whole quarter in it?** Look up the first and the last `placed_at`
+  that come through. The first must be in the early morning of 1 July, the
+  last in the evening of 30 September.
+- **Are the cancelled orders gone?** List the different values of `status` that
+  come through. None of them may be about cancelling.
+- **Does it add up?** Add up the goods. You get one number. All the lines of
+  your report together must give the same number. If they do not, a join has
+  lost orders or counted some of them twice.
 
-Then read the report once more as if you were Desmond.
+Then read the report once more, line by line, as if you were Desmond.
 
 ## Then run the check
 

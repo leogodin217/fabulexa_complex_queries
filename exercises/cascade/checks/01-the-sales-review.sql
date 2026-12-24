@@ -25,8 +25,8 @@ select
     month(o.placed_at)                          as mon,
     o.amount_cents,
     o.delivery_charge_cents,
-    o.status = 'cancelled_before_pick'          as is_cancelled,
-    o.placed_at >= timestamp '2026-09-30'       as is_last_day,
+    o.status = 'cancelled_before_pick'             as is_cancelled,
+    o.placed_at >= timestamp '2026-09-30'          as is_last_day,
     o.sales_rep_id is null                      as no_rep_on_order,
     a.sales_rep_id is null                      as no_rep_on_account
 from dim_order o
@@ -317,6 +317,9 @@ select s.* from slip s, verdict v
 where v.readable and not v.total_ok and abs(v.total - s.dollars) <= 15
 order by abs(v.total - s.dollars) limit 1;
 
+create temp table absent_month as
+select * from month_name where mon not in (select mon from answer);
+
 create temp table line (ord integer, txt varchar);
 
 -- Could the result be read at all?
@@ -337,66 +340,70 @@ from verdict where n_rows > 0 and n_layouts = 1 and rep_pos is not null and (n_a
 
 -- How the report is built.
 insert into line
-select 10, '[ok]   The report has the names of the reps and amounts of money.' from verdict where readable
+select 10, '[ok]      The report has the names of the reps and amounts of money.' from verdict where readable
 union all
-select 11, case when ter_pos is null then '[look] I see no column with the territory. The ticket asks for it next to the name.'
-                when n_other_territories > 0 then '[look] The territory is not the expected one for ' || n_other_territories || case when n_other_territories = 1 then ' rep.' else ' reps.' end
-                else '[ok]   The territory is next to the name.' end
+select 11, case when ter_pos is null then '[not yet] I see no column with the names of the territories. The ticket asks for them next to the rep.'
+                when n_other_territories > 0 then '[not yet] The territory is not the expected one for ' || n_other_territories || case when n_other_territories = 1 then ' rep.' else ' reps.' end
+                else '[ok]      The territory is next to the name.' end
 from verdict where readable
 union all
-select 12, case when is_long then '[ok]   There is a line for each month.'
-                when is_wide and (select count(distinct mon) from wide_col) = 3 then '[ok]   There is a column for each month.'
-                when is_wide then '[look] I found a column for only '
+select 12, case when is_long and exists (from absent_month)
+                then '[not yet] I see no lines for ' || (select string_agg(long, ' or ' order by mon) from absent_month) || '. (hint 2)'
+                when is_long then '[ok]      There is a line for each month.'
+                when is_wide and (select count(distinct mon) from wide_col) = 3 then '[ok]      There is a column for each month.'
+                when is_wide then '[not yet] I found a column for only '
                     || (select string_agg(long, ' and ' order by mon) from month_name where mon in (select mon from wide_col))
                     || '. If the other months are there, put the month in the name of the column.'
-                else '[look] The months are not there yet. I compare the whole quarter for now, which is a good first step.' end
+                else '[not yet] The months are not there yet. I compare the whole quarter for now, which is a good first step.' end
 from verdict where readable
 union all
-select 13, '[look] There are months in the report outside July to September.' from verdict where readable and n_other_months > 0
+select 13, '[not yet] There are months in the report outside July to September.' from verdict where readable and n_other_months > 0
 union all
-select 14, '[look] Some reps have more than one line for the same ' || case when is_long then 'month' else 'thing' end
+select 14, '[not yet] Some reps have more than one line for the same ' || case when is_long then 'month' else 'thing' end
         || '. One line is enough: look at what is in your GROUP BY.'
 from verdict where readable and n_repeated > 0
 union all
-select 15, '[note] I left out ' || n_total_rows || case when n_total_rows = 1 then ' line that looks' else ' lines that look' end || ' like a total.'
+select 15, '[note]    I left out ' || n_total_rows || case when n_total_rows = 1 then ' line that looks' else ' lines that look' end || ' like a total.'
 from verdict where readable and n_total_rows > 0;
 
 -- The total.
 insert into line
-select 20, '[ok]   The total of the report is right: every order that counts is in it, once.'
+select 20, '[ok]      The total of the report is right: every order that counts is in it, once.'
 from verdict where readable and total_ok
 union all
-select 20, '[look] The total of the report is ' || case when total > wanted_total then 'too high.' else 'too low.' end
+select 20, '[not yet] The total of the report is ' || case when total > wanted_total then 'too high.' else 'too low.' end
 from verdict where readable and not total_ok
 union all
-select 21, '       The cancelled orders are still in it. Which values does dim_order.status have? (hint 3)' from found_slip where with_cancelled
+select 21, '          The cancelled orders are still in it. Which values does dim_order.status have? (hint 3)' from found_slip where with_cancelled
 union all
-select 22, '       The delivery charges are in it. The ticket asks for goods only. (hint 3)' from found_slip where with_delivery
+select 22, '          The delivery charges are in it. The ticket asks for goods only. (hint 3)' from found_slip where with_delivery
 union all
-select 23, '       The orders of the last day of the quarter are missing. (hint 2)' from found_slip where without_last_day
+select 23, '          The orders of the last day of the quarter are missing. (hint 2)' from found_slip where without_last_day
 union all
-select 24, '       Some orders have no rep, and they are missing. The ticket asks to keep them. (hint 4)' from found_slip where without_no_rep > 0
+select 24, '          Some orders have no rep, and they are missing. The ticket asks to keep them. (hint 4)' from found_slip where without_no_rep > 0
 union all
 select 25, case
-        when is_wide and (select count(distinct mon) from wide_col) < 3 then '       That is no surprise while a month is missing.'
-        when n_other_months > 0 then '       Look at the dates first: only July, August and September 2026 count. (hint 2)'
-        when total > 1.3 * wanted_total then '       It is much too high. Are orders counted more than once, or from other months? A join to a table with several rows for one order repeats the order.'
-        when total < 0.7 * wanted_total then '       It is much too low. Take your joins and filters away one at a time, and see which one loses the orders.'
-        else '       Test it with the small query under "Check it yourself" in the ticket: first the dates, then the cancelled orders, then the joins.' end
+        when is_wide and (select count(distinct mon) from wide_col) < 3 then '          That is no surprise while a month is missing.'
+        when is_long and exists (from absent_month) then '          That is no surprise while a month is missing.'
+        when total < 0.02 * wanted_total then '          The amounts are very small. Are they in dollars?'
+        when n_other_months > 0 then '          Look at the dates first: only July, August and September 2026 count. (hint 2)'
+        when total > 1.3 * wanted_total then '          It is much too high. Are orders counted more than once, or from other months? A join to a table with several rows for one order repeats the order.'
+        when total < 0.7 * wanted_total then '          It is much too low. Take your joins and filters away one at a time, and see which one loses the orders.'
+        else '          Test it with the small query under "Check it yourself" in the ticket: first the dates, then the cancelled orders, then the joins.' end
 from verdict where readable and not total_ok and not exists (from found_slip);
 
 -- The lines. Only worth reading once the total is right.
 insert into line
-select 30, '[look] First get the total right, then check again. The lines of the reps come after that.'
+select 30, '[not yet] First get the total right, then check again. The lines of the reps come after that.'
 from verdict where readable and not total_ok
 union all
-select 30, '[ok]   ' || n_reps || ' reps, the right number, and every amount is right.'
+select 30, '[ok]      ' || n_reps || ' reps, the right number, and every amount is right.'
 from verdict where readable and total_ok and all_same and n_reps = wanted_reps
 union all
-select 30, '[look] The amounts are nearly right, a few dollars off. This happens when each order is rounded before the orders are added up. Add up first, and round last.'
+select 30, '[not yet] The amounts are nearly right, a few dollars off. This happens when each order is rounded before the orders are added up. Add up first, and round last.'
 from verdict where readable and all_near and not all_same
 union all
-select 30, '[look] ' || n_reps || case when n_reps = 1 then ' rep' else ' reps' end
+select 30, '[not yet] ' || n_reps || case when n_reps = 1 then ' rep' else ' reps' end
         || case when n_reps = wanted_reps then ', the right number.' when n_reps > wanted_reps then ': more than expected.' else ': fewer than expected.' end
         || case when n_other_amounts > 0 then ' ' || n_other_amounts || ' of them ' || case when n_other_amounts = 1 then 'has' else 'have' end
              || ' other amounts than expected: '
@@ -404,22 +411,22 @@ select 30, '[look] ' || n_reps || case when n_reps = 1 then ' rep' else ' reps' 
            else '' end
 from verdict where readable and total_ok and not all_near
 union all
-select 31, '[look] ' || n_missing_reps || case when n_missing_reps = 1 then ' rep who should be in the report is' else ' reps who should be in the report are' end || ' not there.'
+select 31, '[not yet] ' || n_missing_reps || case when n_missing_reps = 1 then ' rep who should be in the report is' else ' reps who should be in the report are' end || ' not there.'
 from verdict where readable and total_ok and not all_near and n_missing_reps > 0
 union all
-select 32, '[look] The line without a rep has another amount than expected.'
+select 32, '[not yet] The line without a rep has another amount than expected.'
 from verdict where readable and total_ok and not all_near and has_no_rep_line
     and exists (from diff where rep = '(no rep)' and not same)
 union all
-select 33, '       So no order is lost, but some stand on the wrong line. Take one of these reps and look at where the orders on that line come from. (hint 6)'
+select 33, '          So no order is lost, but some stand on the wrong line. Take one of these reps and look at where the orders on that line come from. (hint 6)'
 from verdict where readable and total_ok and not all_near
     and exists (from by_rep where not same)
 union all
-select 33, '       Each rep has the right amount for the quarter, but not in the right months. Look at how the month is worked out. (hint 5)'
+select 33, '          Each rep has the right amount for the quarter, but not in the right months. Look at how the month is worked out. (hint 5)'
 from verdict where readable and total_ok and not all_near
     and not exists (from by_rep where not same)
 union all
-select 40, '[note] Your amounts are in cents. That is fine for this check, but the ticket asks for dollars: divide by 100 before you send it.'
+select 40, '[note]    Your amounts are in cents. That is fine for this check, but the ticket asks for dollars: divide by 100 before you send it.'
 from verdict where readable and in_cents;
 
 insert into line

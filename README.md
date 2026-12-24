@@ -5,6 +5,8 @@ SQL queries. This repo is intended as a learning tool, but also for those who wa
 create tutorials/vidoes/posts. If you create one, let me know and I will add a link to this 
 README. 
 
+**New here, or new to SQL at work? Start with [Cascade Coffee Supply](exercises/cascade/README.md).**
+
 Issues and PRs are always welcome. 
 
 **A note on Fabulexa**: Fabulexa is a data-simulation tool that embeds a story into datasets. It has
@@ -28,7 +30,7 @@ fictional SaaS company. NHS represents a National Health Services of England Tru
 
 ## Exercises
 
-**New here? Start with [Cascade Coffee Supply](exercises/cascade/README.md).** These are for you if you know
+[Cascade Coffee Supply](exercises/cascade/README.md): **the place to start.** These are for you if you know
 `SELECT`, `JOIN` and `GROUP BY` from tutorials and want to try the work as it is in a company: a message from
 somebody who needs a number, and a database you have not seen before. There are hints, and a check that tells you
 in plain words what is right and what is not. The other two sets are harder.

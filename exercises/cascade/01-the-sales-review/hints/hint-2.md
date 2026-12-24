@@ -16,6 +16,6 @@ where placed_at >= '2026-07-01'
 ```
 
 Now look up `min(placed_at)` and `max(placed_at)` with your filter, as the
-ticket says.
+ticket says under "Check it yourself".
 
 Next: hint 3 is about what counts.

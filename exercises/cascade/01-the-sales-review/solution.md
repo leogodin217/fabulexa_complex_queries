@@ -42,9 +42,27 @@ where placed_at >= '2026-07-01'
   and status <> 'cancelled_before_pick';
 ```
 
+With one line for each rep and month there is no `CASE`. You group by the month:
+
+```sql
+select
+    coalesce(e.name, 'No rep')      as rep,
+    t.name                          as territory,
+    month(o.placed_at)              as sales_month,
+    sum(o.amount_cents) / 100       as sales
+from dim_order as o
+left join dim_employee  as e on e.employee_id  = o.sales_rep_id
+left join dim_territory as t on t.territory_id = e.territory_id
+where o.placed_at >= '2026-07-01'
+  and o.placed_at <  '2026-10-01'
+  and o.status <> 'cancelled_before_pick'
+group by e.name, t.name, month(o.placed_at)
+order by t.name, e.name, sales_month;
+```
+
 If your query looks different and the check says all is right, yours is just as
-good. With one line for each rep and month, for example, you group by the month
-and need no `CASE`.
+good. For a report that goes to a meeting, `monthname(o.placed_at)` is nicer to
+read than 7, 8 and 9.
 
 ## Which rep?
 
@@ -58,7 +76,8 @@ Two tables have a `sales_rep_id`, and they do not mean the same thing:
 Desmond asks what each rep sold in the third quarter. That is the rep on the
 order.
 
-It is easy to take the other one. If you go from the order to the customer to
+If you took that one, well done. Read on all the same, because it is easy to
+take the other one. If you go from the order to the customer to
 find the territory, the customer's `sales_rep_id` is right there. The query
 runs, and even the total is right. This is what it does to the report:
 
@@ -76,10 +95,10 @@ runs, and even the total is right. This is what it does to the report:
 | No rep | 1,520.00 | 8,902.00 |
 | **Total** | **2,245,964.50** | **2,245,964.50** |
 
-Marcus Tillery worked at Cascade until 11 September 2026 and sold for $102,441.50
-in the quarter. After that, others took over the customers, and by the end of
-the year all the orders of Marcus belong to customers of Piotr Zielonka. So
-Marcus is gone from the report, and Piotr has $132,621.00.
+Marcus Tillery sold $102,441.50 in the quarter and left Cascade on 11 September
+2026. Other reps took over the customers. At the end of the year, the customers
+behind those orders are all with Piotr Zielonka. So Marcus is gone from the
+report, and Piotr has $132,621.00.
 
 But Piotr started on 26 October 2026. The quarter was over by then.
 
@@ -87,6 +106,9 @@ Adding up cannot find this mistake, because every order is still there once.
 Reading the report can. Everybody in that meeting knows that Piotr was not there
 in the summer. That is why it pays to read a report as the person who gets it:
 look at the names, and ask if each line can be true.
+
+The same look at `dim_employee` answers another question. Blake Sorrels has very
+little in July. Is that a mistake? No: Blake started on 6 July 2026.
 
 **To remember:** when two tables have a column with the same name, look up what
 each one means. For something that happened in the past, look for the value that
@@ -107,5 +129,5 @@ was written down at that time.
   the report no longer adds up. A `LEFT JOIN` keeps them.
 - **The territory.** You can take it from the rep or from the city of the
   customer. In this quarter both give the same for every order that has a rep.
-- **Rounding.** Round after you add up. If each order is rounded first, the
-  small differences pile up: $312.50 over the quarter.
+- **Rounding.** Round after you add up. If each order is rounded to whole
+  dollars first, the small differences pile up: $312.50 over the quarter.
