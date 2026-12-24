@@ -119,7 +119,7 @@ select pos, month_of(low) as mon
 from col, place
 where is_number
   and pos is distinct from rep_pos and pos is distinct from ter_pos
-  and not regexp_matches(low, '(^|_)id$')
+  and not regexp_matches(low, '(^|_)(id|key)$')
   and month_of(low) in (7, 8, 9);
 
 -- In the rows: is there a column that holds the month?
@@ -147,7 +147,7 @@ from col, place
 where is_number
   and pos is distinct from rep_pos and pos is distinct from ter_pos
   and pos not in (select pos from long_col)
-  and not regexp_matches(low, '(^|_)id$');
+  and not regexp_matches(low, '(^|_)(id|key)$');
 
 -- Three nameless amounts in a row are taken as July, August, September.
 insert into wide_col
@@ -320,6 +320,15 @@ order by abs(v.total - s.dollars) limit 1;
 create temp table absent_month as
 select * from month_name where mon not in (select mon from answer);
 
+-- Money the report has besides the column that was compared (a year or a count is too small).
+create temp table other_amount as
+select c.pos
+from cell c
+join amount_col a on a.pos = c.pos
+where not a.looks_like_count and c.pos not in (select pos from chosen)
+group by c.pos
+having avg(c.num) > 3000;
+
 create temp table line (ord integer, txt varchar);
 
 -- Could the result be read at all?
@@ -434,9 +443,7 @@ insert into line
 select 16, '[note]    I compared the amounts in ' || string_agg('"' || case when length(k.name) > 30 then k.name[1:27] || '...' else k.name end || '"', ', ' order by k.pos) || ' and did not look at your other amounts.'
 from col k, verdict v
 where v.readable and k.pos in (select pos from chosen)
-  and exists (from cell c where c.pos in (select pos from amount_col where not looks_like_count)
-              and c.pos not in (select pos from chosen)
-              group by c.pos having avg(c.num) > 3000)
+  and exists (from other_amount)
 having count(*) > 0;
 
 insert into line

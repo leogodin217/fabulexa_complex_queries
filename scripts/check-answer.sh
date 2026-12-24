@@ -34,6 +34,8 @@ if ! duckdb -readonly -jsonlines "$db" < "$query" > "$answer"; then
 fi
 if ! output=$({ echo "set variable answer_file = '$answer';"; cat "$check"; } | duckdb -readonly "$db" 2>&1); then
   echo "Your query runs, but I cannot read its result. Keep only the query in the file: no second query, and no lines that begin with a dot."
+  echo "If that is so already, the fault is in the check and not in your query. DuckDB said:"
+  grep -m 1 -i 'error' <<< "$output" || true
   exit 1
 fi
 printf '%s\n' "$output"

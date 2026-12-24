@@ -34,7 +34,7 @@ if errorlevel 1 goto :query_failed
 (
   echo set variable answer_file = '%answer_sql%';
   type "%check%"
-) | duckdb -readonly "%db%" > "%said%" 2>nul
+) | duckdb -readonly "%db%" > "%said%" 2>&1
 if errorlevel 1 goto :unreadable
 type "%said%"
 findstr /b /c:"All right." "%said%" >nul
@@ -49,6 +49,8 @@ echo DuckDB could not run your query. Its message is above. The ^^ points at the
 exit /b 1
 
 :unreadable
-del "%answer%" "%said%" 2>nul
 echo Your query runs, but I cannot read its result. Keep only the query in the file: no second query, and no lines that begin with a dot.
+echo If that is so already, the fault is in the check and not in your query. DuckDB said:
+findstr /i "error" "%said%"
+del "%answer%" "%said%" 2>nul
 exit /b 1
