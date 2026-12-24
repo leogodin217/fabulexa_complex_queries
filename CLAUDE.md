@@ -81,8 +81,8 @@ missing/unexpected). Consequences:
 - The ticket gives the counting rule in the sender's words, and a way for learners to test
   their own result before the check. Anything that can fail a learner is said in the
   ticket, a hint or the dictionary. The ticket does not warn of a trap in the data.
-- An exercise speaks only of itself. No file, comment or commit message says what a later
-  exercise will be about; the README says "more is coming" and no more.
+- An exercise speaks only of itself, also in comments and commit messages. The README says
+  "more is coming" and no more.
 - `checks/NN-name.sql` is run by `scripts/check-answer.sh` on the result of the learner's
   query, one JSON object per row. Names and order of columns, types, rounding, a semicolon
   or extra columns must not fail anybody unless the ticket asked for them. It prints what is

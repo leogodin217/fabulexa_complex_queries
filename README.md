@@ -100,13 +100,13 @@ scripts/run.sh   saas-billing exercises/saas-billing/beginner/inherited.sql
 scripts/check.sh saas-billing beginner exercises/saas-billing/beginner/my_query.sql  # EQUAL / DIFFERENT, exit 0 only on EQUAL
 ```
 
-Windows: `setup.bat`, `run.bat`, `check.bat` — same arguments use \ instead of / in the paths.
+Windows: `setup.bat`, `run.bat`, `check.bat`, `check-answer.bat` — same arguments use \ instead of / in the paths.
 
 ## Datasets
 
 | Name | What it is | Tracks |
 |---|---|---|
-| [`cascade`](datasets/cascade/README.md) | A coffee equipment wholesaler over fifteen months: customers, orders, deliveries, bills, repairs and staff, in 56 tables | [exercises for newer learners](exercises/cascade/README.md), the place to start |
+| [`cascade`](datasets/cascade/README.md#tables) | A coffee equipment wholesaler over fifteen months: customers, orders, deliveries, bills, repairs and staff, in 56 tables | [exercises for newer learners](exercises/cascade/README.md), the place to start |
 | [`saas-billing`](datasets/saas-billing/README.md) | A B2B SaaS vendor's billing warehouse over five years — accounts, seats, a metered usage firehose, tier ladders, promotions, commits and credits; the facts of a monthly invoice, never the invoice itself | [billing query exercises](exercises/saas-billing/README.md), three tiers |
 | [`nhs`](datasets/nhs/README.md) | An acute NHS hospital trust over three years — A&E, inpatient wards, outpatient clinics, diagnostics, cancer and surgical pathways, with an SCD-2 patient dimension and a calibrated NHS metric catalog (4-hour standard, cancer waits, DM01, readmissions, occupancy, tariff income, IMD inequality gradients) | [performance-pack maintenance exercises](exercises/nhs/README.md), 10 tickets |
 

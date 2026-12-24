@@ -8,7 +8,7 @@
 >
 > On Thursday the 14th the sales team sits down together to look back at last
 > year, one quarter at a time. For the third quarter, July to September 2026, I
-> have nothing on paper yet. Can you make me a report?
+> have no report yet. Can you make me one?
 >
 > I would like to see what each rep sold, month by month, with the name of the
 > territory next to the name of the rep. One line for each rep and month is
@@ -30,8 +30,7 @@
 >
 > Desmond
 
-("Rep" is short for sales representative: the person who sells to a customer
-and looks after them.)
+("Rep" is short for sales representative: a person who sells to customers.)
 
 ## The tables
 
@@ -52,8 +51,10 @@ The warehouse has 56 tables. You need five of them at most.
 - There are two ways to the territory: from the rep, or from the city of the
   customer. Here they give the same, so take the one you like.
 
-Click a table for the meaning of every column. You do not have to read the
-rest of that page.
+Each table name is a link to the meaning of its columns. Look a column up there
+when you are not sure what it holds. If the links do not work where you read
+this, open `datasets/cascade/README.md` and search for `### dim_order`. You do
+not have to read the rest of that page.
 
 ## Do it in two steps
 
@@ -73,10 +74,10 @@ Do this first, before you run any check. It takes three small queries on
 `dim_order` alone, each with the same `WHERE` as your report.
 
 - **Is the whole quarter in it?** Look up the first and the last `placed_at`
-  that come through. The first must be in the early morning of 1 July, the
+  that are left. The first must be in the early morning of 1 July, the
   last in the evening of 30 September.
 - **Are the cancelled orders gone?** List the different values of `status` that
-  come through. None of them may be about cancelling.
+  are left. None of them may be about cancelling.
 - **Does it add up?** Add up the goods. You get one number. All the lines of
   your report together must give the same number. If they do not, a join has
   lost orders or counted some of them twice.

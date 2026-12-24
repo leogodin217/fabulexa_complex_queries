@@ -23,14 +23,16 @@ if not exist "%db%" (echo no %db% - run datasets\%~1\setup.bat first 1>&2 & exit
 if not exist "%check%" (echo no %check% 1>&2 & exit /b 2)
 if not exist "%query%" (echo no such file: %query% 1>&2 & exit /b 2)
 
-set answer=%TEMP%\fcq-answer-%RANDOM%.json
-set said=%TEMP%\fcq-said-%RANDOM%.txt
+set "answer=%TEMP%\fcq-answer-%RANDOM%.json"
+set "said=%TEMP%\fcq-said-%RANDOM%.txt"
+rem A single quote in the path is written twice inside SQL.
+set "answer_sql=%answer:'=''%"
 echo Checking %query%
 echo.
 duckdb -readonly -jsonlines "%db%" < "%query%" > "%answer%"
 if errorlevel 1 goto :query_failed
 (
-  echo set variable answer_file = '%answer%';
+  echo set variable answer_file = '%answer_sql%';
   type "%check%"
 ) | duckdb -readonly "%db%" > "%said%" 2>nul
 if errorlevel 1 goto :unreadable
@@ -43,7 +45,7 @@ exit /b %rc%
 :query_failed
 del "%answer%" 2>nul
 echo.
-echo DuckDB could not run your query. Its message is above. LINE is the line in your file, and the ^^ points at the place.
+echo DuckDB could not run your query. Its message is above. The ^^ points at the place where it stopped.
 exit /b 1
 
 :unreadable

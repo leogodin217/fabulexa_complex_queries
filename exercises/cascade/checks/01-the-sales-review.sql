@@ -110,7 +110,7 @@ create temp macro month_of(t) as
         when t like '%jul%' then 7
         when t like '%aug%' then 8
         when t like '%sep%' then 9
-        else try_cast(regexp_extract(replace(t, '2026', ' '), '\d+', 0)[1:2] as integer)
+        else try_cast(regexp_extract(regexp_replace(replace(t, '2026', ' '), '^26[-/]', ''), '\d+', 0)[1:2] as integer)
     end;
 
 -- In the column headings: which month does this column hold?
@@ -332,10 +332,10 @@ from verdict where n_rows > 0 and n_layouts > 1
 union all
 select 2, case when n_people_ids > 0
                then 'I see the number of each rep, such as E-0101, but not the name. The ticket asks for the name: it is in dim_employee.'
-               else 'I see no column with the names of the reps. The names are in dim_employee.' end
+               else 'I see no column with the names of the reps. I look for the whole name in one column, written as in dim_employee: Desmond Achterberg, for example.' end
 from verdict where n_rows > 0 and n_layouts = 1 and rep_pos is null
 union all
-select 3, 'I see no column with amounts.'
+select 3, 'I see no column with amounts that I can read. Plain numbers are best.'
 from verdict where n_rows > 0 and n_layouts = 1 and rep_pos is not null and (n_amount_cols = 0 or total is null);
 
 -- How the report is built.
@@ -359,7 +359,7 @@ from verdict where readable
 union all
 select 13, '[not yet] There are months in the report outside July to September.' from verdict where readable and n_other_months > 0
 union all
-select 14, '[not yet] Some reps have more than one line for the same ' || case when is_long then 'month' else 'thing' end
+select 14, '[not yet] Some reps have more than one line' || case when is_long then ' for the same month' else '' end
         || '. One line is enough: look at what is in your GROUP BY.'
 from verdict where readable and n_repeated > 0
 union all
@@ -383,8 +383,8 @@ union all
 select 24, '          Some orders have no rep, and they are missing. The ticket asks to keep them. (hint 4)' from found_slip where without_no_rep > 0
 union all
 select 25, case
-        when is_wide and (select count(distinct mon) from wide_col) < 3 then '          That is no surprise while a month is missing.'
-        when is_long and exists (from absent_month) then '          That is no surprise while a month is missing.'
+        when is_wide and (select count(distinct mon) from wide_col) < 3 then '          A month is missing, so that is expected. Add the month first.'
+        when is_long and exists (from absent_month) then '          A month is missing, so that is expected. Add the month first.'
         when total < 0.02 * wanted_total then '          The amounts are very small. Are they in dollars?'
         when n_other_months > 0 then '          Look at the dates first: only July, August and September 2026 count. (hint 2)'
         when total > 1.3 * wanted_total then '          It is much too high. Are orders counted more than once, or from other months? A join to a table with several rows for one order repeats the order.'
@@ -404,7 +404,7 @@ select 30, '[not yet] The amounts are nearly right, a few dollars off. This happ
 from verdict where readable and all_near and not all_same
 union all
 select 30, '[not yet] ' || n_reps || case when n_reps = 1 then ' rep' else ' reps' end
-        || case when n_reps = wanted_reps then ', the right number.' when n_reps > wanted_reps then ': more than expected.' else ': fewer than expected.' end
+        || case when n_reps = wanted_reps and n_missing_reps > 0 then '.' when n_reps = wanted_reps then ', the right number.' when n_reps > wanted_reps then ': more than expected.' else ': fewer than expected.' end
         || case when n_other_amounts > 0 then ' ' || n_other_amounts || ' of them ' || case when n_other_amounts = 1 then 'has' else 'have' end
              || ' other amounts than expected: '
              || (select string_agg(rep, ', ' order by rep) from (select distinct rep from diff where not same and rep <> '(no rep)' and n_lines > 0)) || '.'
@@ -428,6 +428,14 @@ from verdict where readable and total_ok and not all_near
 union all
 select 40, '[note]    Your amounts are in cents. That is fine for this check, but the ticket asks for dollars: divide by 100 before you send it.'
 from verdict where readable and in_cents;
+
+-- More than one column could be the amount: say which one was compared.
+insert into line
+select 16, '[note]    I compared the amounts in ' || string_agg('"' || case when length(k.name) > 30 then k.name[1:27] || '...' else k.name end || '"', ', ' order by k.pos) || ' and did not look at your other amounts.'
+from col k, verdict v
+where v.readable and k.pos in (select pos from chosen)
+  and exists (from amount_col where not looks_like_count and pos not in (select pos from chosen))
+having count(*) > 0;
 
 insert into line
 select 90, '' union all

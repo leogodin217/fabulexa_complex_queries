@@ -29,7 +29,7 @@ echo "Checking $query"
 echo
 if ! duckdb -readonly -jsonlines "$db" < "$query" > "$answer"; then
   echo
-  echo "DuckDB could not run your query. Its message is above. LINE is the line in your file, and the ^ points at the place."
+  echo "DuckDB could not run your query. Its message is above. The ^ points at the place where it stopped."
   exit 1
 fi
 if ! output=$({ echo "set variable answer_file = '$answer';"; cat "$check"; } | duckdb -readonly "$db" 2>&1); then

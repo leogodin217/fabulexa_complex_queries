@@ -5,7 +5,7 @@ table has the `name`.
 
 **Orders without a rep.** Their `sales_rep_id` is empty (`NULL`). A plain
 `JOIN` keeps only the rows that find a partner, so it drops these orders
-without a word. A `LEFT JOIN` keeps every row of the table on its left:
+and gives no error. A `LEFT JOIN` keeps every row of the table on its left:
 
 ```sql
 from dim_order as o
@@ -22,7 +22,9 @@ result:
 - from the customer: the order has a customer (`dim_account`), the customer a
   city (`dim_city`), and the city a `territory_id`.
 
-The name of the territory is in `dim_territory`. Three tables have a column
-called `name`, so write which one you mean: `e.name`, `t.name`.
+The name of the territory is in `dim_territory`. More than one table has a
+column called `name`, so write which one you mean: `e.name`, `t.name`. The
+same goes for `status`: once you join, write `o.status`. If you forget, DuckDB
+says `Ambiguous reference to column name`.
 
 Next: hint 5 is about the months.

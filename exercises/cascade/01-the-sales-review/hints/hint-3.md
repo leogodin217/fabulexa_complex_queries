@@ -18,6 +18,8 @@ value in the list.
 nothing to subtract: use the first and leave the second alone.
 
 **Dollars.** Order `SO-230280` has `2027850` in `amount_cents`. Divided by 100,
-that is $20,278.50. Add up first, and divide and round last.
+that is $20,278.50. In DuckDB `/` keeps the cents. In some other databases it
+drops them for whole numbers; there you write `/ 100.0`. Add up first, and
+divide and round last.
 
 Next: hint 4 is about the names and the territory.

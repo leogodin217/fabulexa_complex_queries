@@ -66,7 +66,7 @@ read than 7, 8 and 9.
 
 ## Which rep?
 
-Two tables have a `sales_rep_id`, and they do not mean the same thing:
+Two of your tables have a `sales_rep_id`, and they do not mean the same thing:
 
 - `dim_order.sales_rep_id` is the rep who looked after the customer **when the
   order was placed**. It never changes.
@@ -76,8 +76,8 @@ Two tables have a `sales_rep_id`, and they do not mean the same thing:
 Desmond asks what each rep sold in the third quarter. That is the rep on the
 order.
 
-If you took that one, well done. Read on all the same, because it is easy to
-take the other one. If you go from the order to the customer to
+If you took that one, well done. Read on anyway, because it is easy to take
+the other one. If you go from the order to the customer to
 find the territory, the customer's `sales_rep_id` is right there. The query
 runs, and even the total is right. This is what it does to the report:
 
@@ -108,7 +108,8 @@ in the summer. That is why it pays to read a report as the person who gets it:
 look at the names, and ask if each line can be true.
 
 The same look at `dim_employee` answers another question. Blake Sorrels has very
-little in July. Is that a mistake? No: Blake started on 6 July 2026.
+little in July. Is that a mistake? No: Blake started on
+6 July 2026, and the first order with Blake as the rep is from 29 July.
 
 **To remember:** when two tables have a column with the same name, look up what
 each one means. For something that happened in the past, look for the value that
@@ -122,12 +123,12 @@ was written down at that time.
 - **Cancelled orders.** The status is `cancelled_before_pick`. A filter on
   `'cancelled'` runs without an error and removes nothing. 13 orders in the
   quarter were cancelled, for $8,382.00.
-- **Goods only.** `amount_cents` is the goods. The delivery charges, $6,975.00
-  in the quarter, are in a column of their own.
+- **Goods only.** `amount_cents` is the goods. The delivery charges are in
+  a column of their own.
 - **Orders without a rep.** Three orders in September, $1,520.00, came in while
   the customer had no rep. A plain `JOIN` to `dim_employee` drops them, and
   the report no longer adds up. A `LEFT JOIN` keeps them.
 - **The territory.** You can take it from the rep or from the city of the
   customer. In this quarter both give the same for every order that has a rep.
 - **Rounding.** Round after you add up. If each order is rounded to whole
-  dollars first, the small differences pile up: $312.50 over the quarter.
+  dollars first, the small differences add up to $312.50 over the quarter.

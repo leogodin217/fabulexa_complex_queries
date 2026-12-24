@@ -1,7 +1,7 @@
 # Hint 1: where to begin
 
 Begin with one table and no joins. Everything the report counts is in
-`dim_order`: the day, the amount, the status and the rep.
+`dim_order`: the day, the amount and the status.
 
 Look at a few rows first:
 

@@ -56,8 +56,8 @@ Every exercise is a folder. Its `ticket.md` is a message from somebody at
 Cascade who needs something.
 
 1. **Read the ticket** to the end before you write anything.
-2. **Write your query** in `my_query.sql`, in the same folder. It is there and
-   empty. See what your query gives:
+2. **Write your query** in `my_query.sql`, in the same folder. The file is there
+   and waits for you. See what your query gives:
 
    ```bash
    scripts/run.sh cascade exercises/cascade/01-the-sales-review/my_query.sql
@@ -86,5 +86,6 @@ Leave it closed.
   Close the connection there, or open it read-only.
 - **"duckdb: command not found"**: DuckDB is not installed, or your terminal
   does not know where it is. Open a new terminal after you install it.
-- **An error from DuckDB** gives the line, and a `^` under the place where it
-  stopped. The mistake is often just before it.
+- **An error from DuckDB** shows a piece of your query, with a `^` under the
+  place where it stopped. The mistake is there or just before it. The line number
+  begins at the first line of the query: a comment above it does not count.

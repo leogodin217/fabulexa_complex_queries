@@ -1,0 +1,3 @@
+# cmd wants CRLF line ends, also in a ZIP download
+scripts/check-answer.bat text eol=crlf
+datasets/cascade/setup.bat text eol=crlf

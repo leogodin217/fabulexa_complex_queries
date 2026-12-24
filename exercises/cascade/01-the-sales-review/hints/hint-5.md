@@ -25,5 +25,4 @@ If one rep has many lines for the same month, there is something else in your
 `GROUP BY` that should not be there: the whole `placed_at`, for example, or the
 customer.
 
-Hint 6 is for one case only: your total is right, and the check still says that
-some reps have other amounts than expected.
+Next: open hint 6 only when the check sends you there.
