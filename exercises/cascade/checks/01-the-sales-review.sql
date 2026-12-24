@@ -397,7 +397,7 @@ insert into line
 select 30, '[not yet] First get the total right, then check again. The lines of the reps come after that.'
 from verdict where readable and not total_ok
 union all
-select 30, '[ok]      ' || n_reps || ' reps, the right number, and every amount is right.'
+select 30, '[ok]      ' || n_reps || ' reps and the line without a rep: the right number, and every amount is right.'
 from verdict where readable and total_ok and all_same and n_reps = wanted_reps
 union all
 select 30, '[not yet] The amounts are nearly right, a few dollars off. This happens when each order is rounded before the orders are added up. Add up first, and round last.'
@@ -434,7 +434,9 @@ insert into line
 select 16, '[note]    I compared the amounts in ' || string_agg('"' || case when length(k.name) > 30 then k.name[1:27] || '...' else k.name end || '"', ', ' order by k.pos) || ' and did not look at your other amounts.'
 from col k, verdict v
 where v.readable and k.pos in (select pos from chosen)
-  and exists (from amount_col where not looks_like_count and pos not in (select pos from chosen))
+  and exists (from cell c where c.pos in (select pos from amount_col where not looks_like_count)
+              and c.pos not in (select pos from chosen)
+              group by c.pos having avg(c.num) > 3000)
 having count(*) > 0;
 
 insert into line
@@ -442,6 +444,9 @@ select 90, '' union all
 select 91, case when readable and total_ok and all_same and ter_pos is not null and n_other_territories = 0
                  and (is_long or is_wide) and n_repeated = 0 and n_other_months = 0
     then 'All right. This is the report the ticket asks for. Now read solution.md: it shows one way to write it, and what to look out for.'
+    when readable and total_ok and all_same and ter_pos is not null and n_other_territories = 0
+         and not is_long and not is_wide and n_repeated = 0
+    then 'Step 1 is right. Now split each line into the three months, and check again.'
     else 'Not there yet. Change your query, save it and check again.' end
 from verdict;
 

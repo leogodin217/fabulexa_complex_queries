@@ -40,7 +40,7 @@ The warehouse has 56 tables. You need five of them at most.
 |---|---|---|
 | [`dim_order`](../../../datasets/cascade/README.md#dim_order) | order | `order_id`, `account_id`, `sales_rep_id`, `placed_at`, `status`, `amount_cents` (the goods), `delivery_charge_cents` |
 | [`dim_account`](../../../datasets/cascade/README.md#dim_account) | customer | `account_id`, `name`, `city_id`, `sales_rep_id` |
-| [`dim_employee`](../../../datasets/cascade/README.md#dim_employee) | person who works or worked at Cascade | `employee_id`, `name`, `territory_id` |
+| [`dim_employee`](../../../datasets/cascade/README.md#dim_employee) | person who works or worked at Cascade | `employee_id`, `name`, `territory_id`, `hired_at`, `left_at` |
 | [`dim_city`](../../../datasets/cascade/README.md#dim_city) | city | `city_id`, `name`, `territory_id` |
 | [`dim_territory`](../../../datasets/cascade/README.md#dim_territory) | sales territory | `territory_id`, `name` |
 
@@ -49,7 +49,7 @@ The warehouse has 56 tables. You need five of them at most.
 - `_cents` is money in whole cents: `10950` is $109.50.
 - `placed_at` is a day with a time.
 - There are two ways to the territory: from the rep, or from the city of the
-  customer. Here they give the same, so take the one you like.
+  customer. For every order that has a rep they give the same.
 
 Each table name is a link to the meaning of its columns. Look a column up there
 when you are not sure what it holds. If the links do not work where you read
@@ -71,7 +71,8 @@ scripts/run.sh cascade exercises/cascade/01-the-sales-review/my_query.sql
 ## Check it yourself
 
 Do this first, before you run any check. It takes three small queries on
-`dim_order` alone, each with the same `WHERE` as your report.
+`dim_order` alone, each with the same `WHERE` as your report. Type them in
+DuckDB, or run them from a file of your own with `scripts/run.sh`.
 
 - **Is the whole quarter in it?** Look up the first and the last `placed_at`
   that are left. The first must be in the early morning of 1 July, the
@@ -80,9 +81,12 @@ Do this first, before you run any check. It takes three small queries on
   are left. None of them may be about cancelling.
 - **Does it add up?** Add up the goods. You get one number. All the lines of
   your report together must give the same number. If they do not, a join has
-  lost orders or counted some of them twice.
+  lost orders or counted some of them twice. To add up the lines, put your
+  report in brackets, without its semicolon:
+  `select sum(sales) from ( ... ) as report;`
 
-Then read the report once more, line by line, as if you were Desmond.
+Then read the report once more, line by line, as if you were Desmond, who knows
+these people. If a line looks odd, look it up before you send it.
 
 ## Then run the check
 

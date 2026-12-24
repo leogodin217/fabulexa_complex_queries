@@ -104,8 +104,9 @@ But Piotr started on 26 October 2026. The quarter was over by then.
 
 Adding up cannot find this mistake, because every order is still there once.
 Reading the report can. Everybody in that meeting knows that Piotr was not there
-in the summer. That is why it pays to read a report as the person who gets it:
-look at the names, and ask if each line can be true.
+in the summer. You are new and do not know, but `hired_at` and `left_at` in
+`dim_employee` tell you. That is why it pays to read a report as the person who
+gets it: look at the names, and ask if each line can be true.
 
 The same look at `dim_employee` answers another question. Blake Sorrels has very
 little in July. Is that a mistake? No: Blake started on
