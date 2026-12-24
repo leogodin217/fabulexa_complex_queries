@@ -16,8 +16,9 @@ Nobody knows 56 tables on the first day. Each exercise names the few you need.
 |---|---|---|
 | 01 | [The sales review](01-the-sales-review/ticket.md) | joins, a date filter, `GROUP BY` |
 | 02 | [Closing the month](02-closing-the-month/ticket.md) | several tables in one report, and a report that has to add up |
+| 03 | [The meeting](03-the-meeting/ticket.md) | small queries that become one report, and saying in words what a number means |
 
-More is coming. All of it will be about this same company, so what you learn
+Do them in this order: each one uses what you learned before. More is coming. All of it will be about this same company, so what you learn
 about the tables stays useful.
 
 ## Set up, once
@@ -58,7 +59,8 @@ Cascade who needs something.
 
 1. **Read the ticket** to the end before you write anything.
 2. **Write your query** in `my_query.sql`, in the same folder. The file is there
-   and waits for you. See what your query gives:
+   and waits for you. (If a ticket needs more than one query, it says which files to
+   use.) See what your query gives:
 
    ```bash
    scripts/run.sh cascade exercises/cascade/01-the-sales-review/my_query.sql

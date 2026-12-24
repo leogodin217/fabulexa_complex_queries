@@ -29,7 +29,7 @@ scripts/run.sh   <name> <query.sql>                              # run a query, 
 scripts/run.sh   <name> <query.sql> out.csv                      # ...or CSV to a file
 scripts/check.sh saas-billing <tier> <candidate.sql>             # tier grader: EQUAL / DIFFERENT, exit 0 only on EQUAL
 scripts/check-pack.sh nhs <expected.sql> <candidate.sql>         # pack grader: same verdict, any two bare SELECTs
-scripts/check-answer.sh cascade <NN> [candidate.sql]             # ticket track: plain words, exit 0 only when all is right
+scripts/check-answer.sh cascade <NN> [candidate.sql or folder]   # ticket track: plain words, exit 0 only when all is right
 ```
 
 `<tier>` is `beginner`, `intermediate`, or `advanced`. Sanity-check the saas track with
@@ -77,18 +77,27 @@ missing/unexpected). Consequences:
   Plain words and short sentences everywhere, no jargon, no jokes about mistakes.
 - An exercise is `NN-name/` with `ticket.md`, `my_query.sql` (one comment line, nothing
   else; never commit an answer in it), `hints/hint-N.md` (one file each, so that an editor
-  does not show them all at once; no titles in the ticket) and `solution.md`.
+  does not show them all at once; no titles in the ticket) and `solution.md`. An exercise
+  with a query for each step has numbered files (`1-name.sql`, `2a-name.sql`) in place of
+  `my_query.sql`, under the same rule; what the learner writes in words has a file with
+  headings and questions only.
 - The ticket gives the counting rule in the sender's words, and a way for learners to test
   their own result before the check. Anything that can fail a learner is said in the
   ticket, a hint or the dictionary. The ticket does not warn of a trap in the data.
-- An exercise speaks only of itself, also in comments and commit messages. The README says
-  "more is coming" and no more.
+- An exercise speaks of itself and of those before it, never of a later one, also in comments
+  and commit messages. The README names each exercise and what it practices, in words that
+  tell nothing of what is found in it, and for the rest says "more is coming" and no more.
+  An exercise that builds on earlier ones gives a learner who skipped them what they need
+  (`ready/`).
 - `checks/NN-name.sql` is run by `scripts/check-answer.sh` on the result of the learner's
   query, one JSON object per row. Names and order of columns, types, rounding, a semicolon
   or extra columns must not fail anybody unless the ticket asked for them. It prints what is
   right and what is not, never an expected amount, a missing name or the cause of the trap.
-  Its last line begins with `All right.` only when everything is right.
-- Sanity-check: the query in each `solution.md` must be `All right.`, and so must the same
+  Its last line begins with `All right.` only when everything is right. For an exercise with
+  numbered files the script runs the check once for each file, with the number in the
+  variable `step`, and gives the verdict on all of them itself. What a check does not judge,
+  it says, and it names what to compare with.
+- Sanity-check: the queries in each `solution.md` must be `All right.`, and so must the same
   report in other spellings (long and wide, cents and dollars, no aliases, a CTE); each
   likely mistake must get a message that helps. The numbers in a solution come from the
   warehouse: run them again when it changes.

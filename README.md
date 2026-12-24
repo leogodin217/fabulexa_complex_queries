@@ -63,7 +63,7 @@ the queries and create your own comparison query. It's your learning journey. Ow
 
 ```
 datasets/<name>/      README.md (data dictionary + spec) · setup.sh / setup.bat · PROVENANCE.md
-exercises/cascade/    README.md (start here) · NN-*/ (ticket.md + my_query.sql + hints/ + solution.md) · checks/ (used by the check; holds the answers)
+exercises/cascade/    README.md (start here) · NN-*/ (ticket.md + my_query.sql or a file for each step + hints/ + solution.md) · checks/ (used by the check; holds the answers)
 exercises/saas-billing/      README.md · CONVENTIONS.md · <tier>/reference.sql · <tier>/inherited.sql · NN-*/ (ticket.md + query.sql + solution.md)
 exercises/saas-billing/personas/   manager.md · finance.md · data-engineer.md · examples.md (ask-a-colleague prompts)
 exercises/nhs/        README.md · spec.md · reference/performance_pack.sql · check.sql · NN-*/ (ticket.md + query.sql + solution)
