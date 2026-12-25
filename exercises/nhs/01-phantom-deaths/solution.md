@@ -14,10 +14,10 @@ to the patient's **current** `dim_patient` version:
 
 `valid_to IS NULL` is the extract's end, not "now" and not "then": it reads
 every patient's **final** status into all of history. A patient who died in
-July 2025 but had three earlier spells now contributes a "death" to each
-of those spells' admission months. 76 real deaths become 116 phantom ones
-(one per spell of an ever-deceased patient), landing in admission months,
-not death months.
+July 2025 but had three earlier spells now contributes a "death" to each of
+those spells' admission months. 76 real deaths become 116, 40 of them phantoms
+(one per spell of an ever-deceased patient), landing in admission months, not
+death months.
 
 This is the warehouse README's "current version" trap verbatim: *"The
 current version is the end of the data, not "now". Joining facts to

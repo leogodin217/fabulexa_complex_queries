@@ -4,9 +4,9 @@
 **Severity:** High — winter escalation decisions use this number
 **Kind:** Bug, symptom only
 
-This month's pack shows bed occupancy **falling** in December 2025 on every
-ward group — cardiology (320) dropped from 34.27% in the last known-good run
-to 22.58%, general medicine (300) from 41.94% to 31.11% — and `bed_day_cost_gbp`
+This month's pack shows bed occupancy for December 2025 **falling** on every
+ward group against the last known-good run — respiratory (340) from 79.44% to
+66.73%, gastroenterology (301) from 28.17% to 23.23% — and `bed_day_cost_gbp`
 fell with it. The ward sisters say December is the fullest they have been
 all year, and every earlier month in the pack is untouched.
 

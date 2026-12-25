@@ -32,13 +32,14 @@ the last month of the extract if it never cancelled.
 
 All seven are `DECIMAL(12,2)`. The six line columns are each rounded once, at
 the very end (half away from zero — DuckDB `ROUND`); `total_due` is the sum of
-the six **rounded** lines, so the printed total always equals the printed
-lines. Every intermediate is `DECIMAL`, never `DOUBLE`, wide enough that
-nothing rounds implicitly: inputs are cast at the boundary (`volume` to
-`DECIMAL(14,2)`, rates to `DECIMAL(10,6)`, a unit price to `DECIMAL(14,8)`) and
-money is carried as `DECIMAL(28,14)`. The only other rounding is the billable
-seat fraction, rounded to 6 decimals. The result therefore does not depend on
-the order rows happen to be summed in, or on how a query is restructured.
+the six **rounded** lines, so the printed total always equals the printed lines
+(and a month its credits cover whole can print −0.01). Every intermediate is
+`DECIMAL`, never `DOUBLE`, wide enough that nothing rounds implicitly: inputs
+are cast at the boundary (`volume` to `DECIMAL(14,2)`, rates to
+`DECIMAL(10,6)`, a unit price to `DECIMAL(14,8)`) and money is carried as
+`DECIMAL(28,14)`. The only other rounding is the billable seat fraction,
+rounded to 6 decimals. The result therefore does not depend on the order rows
+happen to be summed in, or on how a query is restructured.
 
 ## Time
 

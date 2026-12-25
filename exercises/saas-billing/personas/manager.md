@@ -55,17 +55,17 @@ those already bake the discount in.
 **Add-ons.** SSO and Premium Support are flat monthly fees. No proration, no
 discount, not covered by a commitment.
 
-**Renewal reviews.** Every account gets reviewed, typically about two months
+**Renewal reviews.** Accounts get reviewed, typically about two months
 after the last one. A review can change the seat price or nothing at all; on
 Enterprise it always resets the commitment, and the usage discount and the
 Core quota with it. A customer can also end the subscription, which is what
 churn is: they stay to the end of that month and are gone on the 1st.
 
-**Commitments.** At a review an enterprise customer can commit to a usage
-spend for the coming term. We bill the whole commitment up front the month
-the term starts, then each month's usage draws it down. Once it is used up,
-further usage is billed as overage. Whatever is unused when the next term
-starts is forfeited. A term runs from one review that *changed* the
+**Commitments.** At sign-up, and again at each review, an enterprise customer
+commits to a usage spend for the coming term. We bill the whole commitment up
+front the month the term starts, then each month's usage draws it down. Once it
+is used up, further usage is billed as overage. Whatever is unused when the
+next term starts is forfeited. A term runs from one review that *changed* the
 commitment to the next review that changed it.
 
 **Credits.** After a review we sometimes issue a credit: goodwill, an SLA

@@ -8,12 +8,13 @@
     where fact_ward_stay.left_at is not null
 ```
 
-with a comment arguing that a stay with no recorded end "has no measurable
-end, so it is excluded from the census rather than guessed at." But a NULL
-`left_at` (carried on as `ended_at`) is not missing data — it is **information**: the spell is still
-open at the extract's end, which means the patient is *in the bed* on every
-census day from assignment to the end of the extract. Excluding those stays
-deletes precisely the patients who are currently occupying beds.
+with a comment arguing that a stay with no recorded end "has no measurable end,
+so it is excluded from the census rather than guessed at." But a NULL `left_at`
+(carried on as `ended_at`) is not missing data — it is **information**: the
+spell is still open at the extract's end, which means the patient is *in the
+bed* on every census day from assignment to the last day of the calendar.
+Excluding those stays deletes precisely the patients who are currently
+occupying beds.
 
 That is why the damage is confined to the end of the window: a stay that is
 still open started recently (here, all of them in December), so the deleted

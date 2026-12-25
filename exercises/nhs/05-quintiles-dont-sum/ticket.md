@@ -12,7 +12,7 @@ The outpatient DNA family is broken and we cannot see how. Two facts:
    than double, and not *exactly* double either.
 2. The rates themselves moved in almost every month, in both directions.
    Our deprivation gradient (q1 worst, q5 best) is still visible but the
-   levels are wrong.
+   levels have shifted.
 
 Nobody touched the DNA arithmetic — the DNA/attended classification and the
 quintile formula are character-for-character what they were. Whatever

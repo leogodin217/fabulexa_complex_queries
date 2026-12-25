@@ -40,7 +40,7 @@ The fan-out happens *before* the group-by, so the output keeps its exact
 2,520-row dense shape — only the counts inside it are wrong. Percentages
 stay in plausible ranges because numerator and denominator inflate together
 (but not equally: a duplicated attendance carries its breach status to every
-copy, under a different specialty).
+copy, sometimes under a different specialty).
 
 ## Verify
 

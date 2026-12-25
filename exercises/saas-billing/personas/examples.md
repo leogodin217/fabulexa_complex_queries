@@ -154,9 +154,9 @@ seat, so 3,000 Core units are included. It pays 85% of list on usage.
 
 Two things to notice.
 
-- **Units in a band** = min(net volume, band top) − (band bottom − 1), floored
-  at zero, with the bands as the price sheet above prints them. The
-  5,001–25,000 band holds 20,000 units, not 19,999.
+- **Units in a band** = min(net volume, band top) − the top of the band below
+  (0 for the first band), floored at zero. The 5,001–25,000 band holds 20,000
+  units, not 19,999.
 - **The Analytics band-2 reprice.** The 1,001–10,000 band was $0.20 until 30
   June 2028 and $0.22 from 1 July 2028. September 2028 uses $0.22. June 2028
   would have used $0.20, because the price in force at *month end* is used,

@@ -25,12 +25,12 @@ carries every billing *input*. It carries no *outcome*: no invoice table, no
 commit balance, no applied-credit residue. Those are computed.
 
 **Identities.** One id surface under two names. A *company* is `CMP-#####`;
-`dim_account` is one row per company, and its `account_id` and `company_id`
-are the same `CMP-` id. Users, usage, seat status and terms key by
-`account_id`; credits, the company's status history and `dim_company` by
-`company_id` — the same values. `dim_company` and `dim_account_terms` are
-version histories of that company, so join to them as of a date, never on
-the id alone, or every version fans out.
+`dim_account` is one row per company, and its `account_id` and `company_id` are
+the same `CMP-` id. Users and terms key by `account_id` (usage and seat status
+carry only the `user_id`; `dim_user` leads to the account); credits, the
+company's status history and `dim_company` by `company_id` — the same values.
+`dim_company` and `dim_account_terms` are version histories of that company, so
+join to them as of a date, never on the id alone, or every version fans out.
 
 **Versioned dimensions** (`dim_company`, `dim_account_terms`,
 `dim_user_status`) carry one row per version with `valid_from` / `valid_to`,
@@ -106,8 +106,8 @@ fall inside the calendar too (the last expiry is in December 2031).
   the data states the end date; it has to be read off the facts.
 - `(user_id, valid_from_date_key)` is not unique on `dim_user_status`, nor
   `(company_id, valid_from_date_key)` on `dim_company`. A seat provisioned and
-  activated the same day has two versions on that date, the earlier one a few
-  hours long. A half-open join on the times still finds one version at any
+  activated the same day has two versions on that date, the earlier one over
+  within hours. A half-open join on the times still finds one version at any
   instant, and a version that ends on the day it began counts zero calendar
   days, so nothing downstream needs protecting from it. The short row is the
   record that the state happened at all — it is not a duplicate. If a

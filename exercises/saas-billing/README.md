@@ -32,7 +32,7 @@ side of every ambiguity — is in `CONVENTIONS.md`; this is the business view.
    during the account's trial period, and anything on a product during a
    promotional window (the spring campaigns).
 3. **Allowance.** Each plan includes a monthly quota of Core units per seat;
-   enterprise accounts can negotiate a larger one. Only Core volume above
+   enterprise accounts negotiate their own. Only Core volume above
    seats × quota is charged.
 4. **Tiered rating.** The remaining volume is priced band by band — the first
    N units at one rate, the next at a lower one, and so on. Each product has a
@@ -65,8 +65,8 @@ company-month — a learner can check beginner work against the full invoice.
 
 | Tier | Stages | Output columns | Inherited form |
 |---|---|---|---|
-| `beginner/` | 1, 2, 8 — prorated seats × price, flat add-ons | `seat_charge`, `addon_charge`, `total_due` | ~30 lines: terse aliases, comma joins, a digits-table month grid, hardcoded fees, one level of nesting |
-| `intermediate/` | 1–8 — adds usage from the JSON payload, promo/trial exclusion, allowance, tiered rating with the `custom_tier` override, negotiated discount | + `usage_charge` | ~60 lines: nested four deep, the seat subquery copy-pasted, plan constants inlined, the ladder override as a `COALESCE` of correlated aggregates; no recursion, no running balance |
+| `beginner/` | 1, 2, 8 — prorated seats × price, flat add-ons | `seat_charge`, `addon_charge`, `total_due` | ~25 lines: terse aliases, comma joins, a digits-table month grid, hardcoded fees, one level of nesting |
+| `intermediate/` | 1–8 — adds usage from the JSON payload, promo/trial exclusion, allowance, tiered rating with the `custom_tier` override, negotiated discount | + `usage_charge` | ~45 lines: nested four deep, the seat subquery copy-pasted, plan constants inlined, the ladder override as a `COALESCE` of correlated aggregates; no recursion, no running balance |
 | `advanced/` | 1–10 — adds commit drawdown and the FIFO credit ledger | + `commit_charge`, `commit_applied`, `credit_applied` | ~100 lines, longest line 1,600+ chars: everything above plus a cross-month running balance and a recursive ledger that is correct only because of an unstated data property |
 
 Every column is `DECIMAL(12,2)`; `total_due` is the sum of the tier's rounded

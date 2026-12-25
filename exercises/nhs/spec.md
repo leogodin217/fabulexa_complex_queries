@@ -138,15 +138,15 @@ the named instant.
    `diagnostic_ordered` falls in the month. Ordered-never-performed stays in
    the denominator. Cutoff as in FDS: `diagnostic_ordered occurred_at <=
    extract_end − 1008 hours`.
-4. **`readmission_30day_pct`** — no pinned target (national benchmark
-   12–14%). Source of truth is the **computed window**, not the care
-   system's recorded loop (279 vs 293 in this extract; the recorded
+4. **`readmission_30day_pct`** — no pinned target (national benchmark 12–14%).
+   Source of truth is the **computed window**, not the care system's recorded
+   loop (279 vs 293 in this extract, before the cutoff below; the recorded
    `readmitting` states have no 30-day cutoff). Denominator: spells whose
-   `inpatient_discharged` entry falls in the month **and** has a full
-   follow-up window — `discharge <= extract_end − 30 days`. Numerator:
-   those with the same patient's next `admission` milestone in
-   `fact_admitted_care` strictly after discharge and within 30 days
-   (`> discharge AND <= discharge + 30 days`).
+   `inpatient_discharged` entry falls in the month **and** has a full follow-up
+   window — `discharge <= extract_end − 30 days`. Numerator: those with the
+   same patient's next `admission` milestone in `fact_admitted_care` strictly
+   after discharge and within 30 days (`> discharge AND <= discharge + 30
+   days`).
 5. **`mortality_pct`** — no pinned target (SHMI context). Crude monthly
    rate: numerator = spells entering the `deceased` state in the month;
    denominator = spells entering `admission_triage` in the month (different
@@ -167,10 +167,12 @@ the named instant.
    *lower* is better — `value > target` is the alarm). True daily census:
    a stay runs from `fact_ward_stay.assigned_at` to `fact_ward_stay.left_at`,
    its spell's terminal state entry (`inpatient_discharged` or `deceased`);
-   a stay with no `left_at` is **still open** and occupies every census day through the
-   extract end. A stay occupies census day `d` when it overlaps `[d, d+1)`
-   — the bed-days reading of the census ambiguity, so a same-day stay
-   counts its day. Numerator: occupied bed-days in the month per ward
+   a stay with no `left_at` is **still open** and occupies every census day
+   through the last day of the grid. A stay occupies census day `d` when it
+   overlaps `[d, d+1)`, so every day it touches counts whole, a same-day stay's
+   too. That is a third reading beside the README's two and runs above both:
+   29.4% of the beds over the extract, against 25.9% at midnight and 25.4%
+   by exact bed-days. Numerator: occupied bed-days in the month per ward
    specialty. Denominator: `total_beds` × days in month, summed over the
    specialty's wards.
 9. **`theatre_utilisation_pct`** — no pinned target. Numerator: theatre
@@ -204,7 +206,7 @@ the named instant.
 | FFT denominator | recorded outcomes excluding `no_response` |
 | Specialty attribution | allocation-based for ED and spell families; native dimension for ward/theatre/procedure families; `trust` for cancer, DM01, FFT, DNA |
 | 4-hour clock end for admitted patients | the `admitted` state entry |
-| Census instant | day-overlap (bed-days), not midnight head-count |
+| Census instant | day-overlap (every day touched counts whole), not midnight head-count or exact bed-days |
 | Winter | not surfaced in the pack (month grain only) |
 | Edge censoring | stated cutoffs: 2WW 336 h, FDS 672 h, 62-day 1488 h, DM01 1008 h, readmission 30 days before extract end; A&E and all others uncensored |
 

@@ -19,8 +19,8 @@ only go up, and it goes up in exactly the months everybody is looking at: the
 older referrals have all been diagnosed by now, so the patients still waiting
 are all in the two newest ones. November 2025: 62.16% → 68.66%, seven patients
 gone from 74. December, with only six referrals old enough to report, loses
-four of them: 16.67% → 50.00%. The trust looks like it is getting better; it
-isn't.
+four of them: 16.67% → 50.00%. The trust looks like it gained six points; it
+didn't.
 
 This is the classic survivorship edit: "rows with NULL clocks have nothing
 to measure" conflates *no reading yet* with *out of scope*. The patient who is

@@ -2,12 +2,13 @@
 
 ## The hunt
 
-`pack_diff` returns 12 rows (6 missing, 6 unexpected). Reading them: every
-one is `readmission_30day_pct`, every one is **December 2025** — the last
-month of the extract. The known-good pack reports nothing there (denominator
-0, value `NULL`); the candidate reports 99 discharges, and a rate of 3% where
-the months before it run at about 10%. One family, one month, at the reporting
-edge, rates too good: that pattern is right-censoring mishandled.
+`pack_diff` returns 12 rows (6 missing, 6 unexpected). Reading them: every one
+is `readmission_30day_pct`, every one is **December 2025** — the last month of
+the extract. The known-good pack reports nothing there (denominator 0, value
+`NULL`); the candidate reports 99 discharges and 3 readmissions over its six
+specialties, 3% where the months before it average about 10%. One family, one
+month, at the reporting edge, rates too good: that pattern is right-censoring
+mishandled.
 
 ## The bug
 

@@ -7,17 +7,17 @@ rem views and diffed with the pack_diff macro (exercises\<dataset>\check.sql).
 rem Prints up to 20 differing rows and a final EQUAL / DIFFERENT line; exits 0
 rem only on EQUAL.
 rem Needs: the duckdb CLI on PATH; datasets\<dataset>\setup.bat run once.
-setlocal enabledelayedexpansion
+setlocal
 cd /d "%~dp0.."
-set dataset=%1
-set expected=%2
-set candidate=%3
+set dataset=%~1
+set expected=%~2
+set candidate=%~3
 set db=datasets\%dataset%\warehouse.duckdb
 set macro=exercises\%dataset%\check.sql
-if not exist "%db%" (echo no %db% - run datasets\%dataset%\setup.bat first 1>&2 & exit /b 1)
-if not exist "%macro%" (echo no %macro% 1>&2 & exit /b 1)
-if not exist "%expected%" (echo no such file: %expected% 1>&2 & exit /b 1)
-if not exist "%candidate%" (echo no such file: %candidate% 1>&2 & exit /b 1)
+if not exist "%db%" (echo no "%db%" - run "datasets\%dataset%\setup.bat" first 1>&2 & exit /b 1)
+if not exist "%macro%" (echo no "%macro%" 1>&2 & exit /b 1)
+if not exist "%expected%" (echo no such file: "%expected%" 1>&2 & exit /b 1)
+if not exist "%candidate%" (echo no such file: "%candidate%" 1>&2 & exit /b 1)
 
 set tmpsql=%TEMP%\check-pack-%RANDOM%.sql
 set tmpout=%TEMP%\check-pack-%RANDOM%.out

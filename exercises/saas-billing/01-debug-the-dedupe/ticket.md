@@ -18,8 +18,8 @@ We know which change did it. Last sprint, DQ-412 flagged that
 `dim_user_status` fails a `(user_id, valid_from_date_key)` uniqueness audit —
 thousands of "duplicate" seat versions. The sprint closed the ticket by
 adding a dedupe CTE (`seat_version`, right above the seats stage) so the
-seat stage reads a cleaned timeline. The audit has been green since. The
-bill has been wrong since.
+seat stage reads a cleaned timeline. The audit reads that timeline too, and
+has been green since. The bill has been wrong since.
 
 Reverting is not enough. If I just revert, DQ-412 gets reopened and someone
 re-lands the same fix in six months. What I need from you:

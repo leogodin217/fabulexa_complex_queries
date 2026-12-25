@@ -115,7 +115,7 @@ Two follow-ups the ticket's question 2 is really probing:
   `cancelling` row is deleted: that company loses its cancellation and gains an
   invoice row for every month to the extract's end, 26 of them (zero charges
   here, since it never had a live seat — but rows the bill should not have).
-  The audit would have called the fix safe on every company but one. Unchanged
+  The bill would have called the fix safe on every company but one. Unchanged
   output on the rows you looked at is evidence of nothing.
 
 ## Verify

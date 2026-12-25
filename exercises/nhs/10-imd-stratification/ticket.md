@@ -47,5 +47,6 @@ scripts/check-pack.sh nhs exercises/nhs/10-imd-stratification/solution.sql exerc
 
 prints `EQUAL`. Sanity checks worth running yourself before comparing: the
 key is unique over 9,216 rows; each patient family's five quintile
-numerators and denominators sum to its `all` row; the `all` slice (plus the
+numerators and denominators sum to its `all` row (DTOC's delay days to
+within the rounding of the printed column); the `all` slice (plus the
 re-keyed DNA quintiles) reproduces the reference pack exactly.

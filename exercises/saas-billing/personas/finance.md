@@ -71,8 +71,9 @@ units in the gap are not charged. It is a contract defect, not a billing one.
 **Add-ons.** SSO $150, Premium Support $500, every billed month the account
 subscribes. Never prorated, never discounted, never drawn from a commitment.
 
-**Commitments.** A term starts at each review whose commitment is positive
-and different from the previous one. It ends where the next such review
+**Commitments.** An account that signs up with a commitment starts its first
+term that day. After that a term starts at each review whose commitment is
+positive and different from the previous one. It ends where the next such review
 starts. Commit billed = the commitment, in the month the term starts. The
 month's term is the one in force at month end. Commit drawn = the smaller of
 this month's usage charge and what is left of the term's commitment after
