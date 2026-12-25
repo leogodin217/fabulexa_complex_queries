@@ -16,7 +16,7 @@
 -- Output: one row per month x specialty x metric — dense. Every family
 -- produces a row for every grid month and every value of its specialty
 -- domain; a quiet month is numerator 0, denominator 0, value NULL, never a
--- missing row. 36 months x 66 (metric, specialty) pairs = 2,376 rows, and
+-- missing row. 36 months x 70 (metric, specialty) pairs = 2,520 rows, and
 -- (month, specialty, metric) is unique, so a set-diff against a known-good
 -- pack identifies every discrepancy row-for-row.
 --
@@ -44,8 +44,8 @@
 --                                   entry to the first 'discharged_home' or
 --                                   'admitted' state entry — arrival to
 --                                   departure, the real standard, NOT the
---                                   ed_assessment proxy carried by
---                                   fact_emergency_care.minutes_from_arrival.
+--                                   ed_assessment milestone of
+--                                   fact_emergency_care.
 --                                   For admitted patients the clock ends at
 --                                   the 'admitted' STATE entry (decision to
 --                                   admit), not the ward_assignment
@@ -56,7 +56,8 @@
 --
 --   cancer_fds_28day_pct    75.00   Cancer 28-day Faster Diagnosis Standard
 --                                   (rises to 80% from March 2026). Clock:
---                                   hours_from_referral on the
+--                                   the cancer_referral milestone's instant
+--                                   to the episode's first
 --                                   cancer_diagnosis_confirmed milestone;
 --                                   FDS = 672 hours. Never-diagnosed stays
 --                                   in the denominator as a breach.
@@ -67,8 +68,8 @@
 --
 --   cancer_2ww_first_seen_pct
 --                           none    Two-week-wait first-seen standard: the
---                                   same hours_from_referral clock read at
---                                   the cancer_first_seen milestone, 336
+--                                   same referral clock read at the first
+--                                   cancer_first_seen milestone, 336
 --                                   hours. The catalog pins no target (the
 --                                   FDS replaced the 2WW operational
 --                                   standard). Cutoff: referral <= extract
@@ -88,7 +89,8 @@
 --                                   a manufactured collapse).
 --
 --   dm01_6week_pct          99.00   Diagnostic 6-week wait (DM01). Clock:
---                                   hours_from_order on the
+--                                   the diagnostic_ordered milestone's
+--                                   instant to the episode's first
 --                                   diagnostic_performed milestone; 6 weeks
 --                                   = 1008 hours. Ordered-never-performed
 --                                   stays in the denominator. Cutoff as in
@@ -99,9 +101,9 @@
 --                                   discharges and the patient's next
 --                                   admission milestone — the care system's
 --                                   own recorded loop (post_discharge
---                                   'readmitting', 333 in this extract) has
+--                                   'readmitting', 293 in this extract) has
 --                                   no 30-day cutoff and is NOT this metric
---                                   (the computed window finds 315).
+--                                   (the computed window finds 279).
 --                                   Censoring, stated: only discharges with
 --                                   a full 30-day follow-up window count
 --                                   (discharge <= extract end - 30 days).
@@ -125,9 +127,9 @@
 --                                   better; value above target is the
 --                                   alarm. True daily census from ward-stay
 --                                   intervals: a stay runs from assigned_at
---                                   to its spell's terminal state entry
---                                   (discharge or death); a stay with no
---                                   terminal entry is still open and
+--                                   to left_at (its spell's discharge or
+--                                   death); a stay with no left_at is
+--                                   still open and
 --                                   occupies every day through the extract
 --                                   end. A stay occupies census day d when
 --                                   it overlaps [d, d+1) — the bed-days
@@ -146,7 +148,7 @@
 --                                   only.
 --
 --   bed_day_cost_gbp        none    Occupied bed-days (exactly the census
---                                   above) x dim_ward.cost_per_bed_day.
+--                                   above) x dim_ward.cost_per_bed_day_gbp.
 --
 --   outpatient_dna_pct_imd_q1 .. _q5
 --                           none    DNA rate stratified by IMD quintile
@@ -159,17 +161,19 @@
 --
 -- Time conventions: the extract ends at the last fact_pathway_state entry,
 -- read from the data; the month grid is dim_date months between the first
--- and last pathway entry (the calendar itself runs years past the data —
--- 877 confirmed bookings open slots after the extract ends). An instant
+-- and last pathway entry (the calendar is the extract's span, but nothing
+-- ties it to the data: confirmed bookings open slots after the extract
+-- ends, and a longer calendar must not grow the grid). An episode is
+-- (patient_id, pathway_number) within one pathway. An instant
 -- belongs to the month of its *_date_key day; interval membership is
 -- instant-grain: from <= t AND (to IS NULL OR to > t). Day-grain joins
--- through *_date_key columns are wrong against dim_patient: 12,693
+-- through *_date_key columns are wrong against dim_patient: 12,281
 -- patient-days carry more than one version.
 --
 -- Specialty attribution: ED and inpatient-spell families use the consultant
 -- allocated to the patient at the episode's anchor instant (arrival for ED,
 -- admission_triage for spells) via fact_consultant_allocation ->
--- dim_consultant.main_specialty, 'unattributed' when no allocation covers
+-- dim_consultant.main_specialty_code, 'unattributed' when no allocation covers
 -- it. Ward, theatre and procedure families use their own dimension's
 -- specialty. Cancer FDS, DM01, FFT and the DNA family report trust-level.
 -- Domains are read from the dimensions, never hardcoded.
@@ -204,9 +208,10 @@ activity_window as (
 ),
 
 -- The month grid: calendar months that overlap the activity window. The
--- warehouse calendar runs three years past the data (bookings open slots
--- after the extract ends); grouping all of dim_date would manufacture
--- empty years, so the grid is bounded here, once, for every family.
+-- warehouse calendar is not the data's span by contract (bookings open
+-- slots after the extract ends); grouping all of dim_date could
+-- manufacture empty months, so the grid is bounded here, once, for every
+-- family.
 spine_month as materialized (
     select
         calendar.month_start,
@@ -223,21 +228,24 @@ spine_month as materialized (
 -- The allocation-attributed families' domain: every consultant specialty,
 -- plus the 'unattributed' bucket for events no allocation covers.
 specialty_consultant as (
-    select distinct main_specialty as specialty from dim_consultant
+    select distinct main_specialty_code as specialty from dim_consultant
     union all
     select 'unattributed'
 ),
 
 specialty_ward as (
-    select distinct main_specialty as specialty from dim_ward
+    select distinct main_specialty_code as specialty from dim_ward
 ),
 
+-- Theatres report under the surgery they are fitted out for
+-- (theatre_specialty: orthopaedic, day_case, ...), not their listed
+-- treatment-function code: two theatres share code 300.
 specialty_theatre as (
     select distinct theatre_specialty as specialty from dim_theatre
 ),
 
 specialty_procedure as (
-    select distinct main_specialty as specialty from dim_procedure
+    select distinct main_specialty_code as specialty from dim_procedure
 ),
 
 -- ------------------------------------------------- conforming: allocation
@@ -250,7 +258,7 @@ allocation as materialized (
         fact_consultant_allocation.patient_id,
         fact_consultant_allocation.allocated_at,
         fact_consultant_allocation.released_at,
-        dim_consultant.main_specialty
+        dim_consultant.main_specialty_code
     from fact_consultant_allocation
     join dim_consultant
         on dim_consultant.consultant_id = fact_consultant_allocation.consultant_id
@@ -264,23 +272,24 @@ allocation as materialized (
 -- only while the attendance is still open at the extract end.
 ed_attendance as (
     select
-        episode_id,
-        any_value(patient_id) as patient_id,
+        patient_id,
+        pathway_number,
         min(entered_at) filter (state = 'arrived') as arrived_at,
         min(entered_at) filter (state in ('discharged_home', 'admitted')) as departed_at
     from fact_pathway_state
     where pathway_type = 'ed_attendance'
-    group by episode_id
+    group by patient_id, pathway_number
 ),
 
 -- Each attendance attributed to the specialty of the consultant allocated
 -- at the arrival instant.
 ed_attributed as (
     select
-        ed_attendance.episode_id,
+        ed_attendance.patient_id,
+        ed_attendance.pathway_number,
         ed_attendance.arrived_at,
         ed_attendance.departed_at,
-        coalesce(allocation.main_specialty, 'unattributed') as specialty
+        coalesce(allocation.main_specialty_code, 'unattributed') as specialty
     from ed_attendance
     left join allocation
         on allocation.patient_id = ed_attendance.patient_id
@@ -295,8 +304,8 @@ ed_attributed as (
 -- with no terminal entry is still open at the extract end.
 spell as materialized (
     select
-        episode_id,
-        any_value(patient_id) as patient_id,
+        patient_id,
+        pathway_number,
         min(entered_at) filter (state = 'admission_triage') as admitted_at,
         min(entered_at) filter (state = 'medically_fit') as fit_at,
         min(entered_at) filter (state = 'inpatient_discharged') as discharged_at,
@@ -304,7 +313,7 @@ spell as materialized (
         min(entered_at) filter (state in ('inpatient_discharged', 'deceased')) as ended_at
     from fact_pathway_state
     where pathway_type = 'inpatient_spell'
-    group by episode_id
+    group by patient_id, pathway_number
 ),
 
 -- Each spell attributed to the specialty of the consultant allocated at the
@@ -312,14 +321,14 @@ spell as materialized (
 -- DTOC) reads this one attribution.
 spell_attributed as materialized (
     select
-        spell.episode_id,
         spell.patient_id,
+        spell.pathway_number,
         spell.admitted_at,
         spell.fit_at,
         spell.discharged_at,
         spell.died_at,
         spell.ended_at,
-        coalesce(allocation.main_specialty, 'unattributed') as specialty
+        coalesce(allocation.main_specialty_code, 'unattributed') as specialty
     from spell
     left join allocation
         on allocation.patient_id = spell.patient_id
@@ -329,20 +338,17 @@ spell_attributed as materialized (
 
 -- ------------------------------------------------- conforming: census
 
--- One row per ward stay with its occupancy interval: assigned_at to the
--- owning spell's terminal entry, reached via the stay's clinical event.
--- ended_at stays NULL while the spell is open — that is information, not
--- a join failure: the patient is still in the bed at the extract end.
+-- One row per ward stay with its occupancy interval: assigned_at to
+-- left_at, the owning spell's discharge or death (the warehouse records
+-- it on the stay). ended_at stays NULL while the spell is open — that is
+-- information, not a missing value: the patient is still in the bed at the
+-- extract end.
 ward_stay_interval as (
     select
         fact_ward_stay.ward_id,
         fact_ward_stay.assigned_at,
-        spell.ended_at
+        fact_ward_stay.left_at as ended_at
     from fact_ward_stay
-    join fact_admitted_care
-        on fact_admitted_care.event_id = fact_ward_stay.event_id
-    join spell
-        on spell.episode_id = fact_admitted_care.episode_id
 ),
 
 -- Every census day in the grid, with its month.
@@ -376,15 +382,15 @@ occupied_bed_day as materialized (
 -- stock and daily cost alongside.
 ward_month as (
     select
-        dim_ward.main_specialty as specialty,
+        dim_ward.main_specialty_code as specialty,
         occupied.month_start,
         count(*) as occupied_days,
         any_value(dim_ward.total_beds) as total_beds,
-        any_value(dim_ward.cost_per_bed_day) as cost_per_bed_day
+        any_value(dim_ward.cost_per_bed_day_gbp) as cost_per_bed_day_gbp
     from occupied_bed_day as occupied
     join dim_ward
         on dim_ward.ward_id = occupied.ward_id
-    group by dim_ward.main_specialty, dim_ward.ward_id, occupied.month_start
+    group by dim_ward.main_specialty_code, dim_ward.ward_id, occupied.month_start
 ),
 
 -- ============================================================ metric families
@@ -425,46 +431,50 @@ ae_rows as (
 -- ------------------------------------------- 2. Cancer waiting standards
 
 -- One conforming row per cancer pathway: the referral instant and the
--- three clock readings the standards need. The 2WW and FDS clocks are the
--- hours_from_referral column read at their milestone; the milestone
--- surface carries no treatment-start row, so the 62-day clock's end is the
--- pathway's treatment_started STATE entry. A pathway that never reached an
--- endpoint keeps a NULL there — it stays in every denominator its referral
+-- three clock ends the standards need. The 2WW and FDS clocks end at the
+-- episode's first milestone of their kind; the milestone surface carries
+-- no treatment-start row, so the 62-day clock's end is the pathway's
+-- treatment_started STATE entry. A pathway that never reached an endpoint
+-- keeps a NULL there — it stays in every denominator its referral
 -- qualifies for, as a breach.
 cancer_episode as materialized (
     select
-        referral.episode_id,
+        referral.patient_id,
+        referral.pathway_number,
         referral.referred_at,
-        first_seen.hours_to_first_seen,
-        diagnosis.hours_to_diagnosis,
+        first_seen.first_seen_at,
+        diagnosis.diagnosed_at,
         treatment.treatment_started_at
     from (
-        select episode_id, occurred_at as referred_at
+        select patient_id, pathway_number, occurred_at as referred_at
         from fact_cancer_pathway
         where milestone = 'cancer_referral'
     ) as referral
     left join (
-        select episode_id, min(hours_from_referral) as hours_to_first_seen
+        select patient_id, pathway_number, min(occurred_at) as first_seen_at
         from fact_cancer_pathway
         where milestone = 'cancer_first_seen'
-        group by episode_id
+        group by patient_id, pathway_number
     ) as first_seen
-        on first_seen.episode_id = referral.episode_id
+        on first_seen.patient_id = referral.patient_id
+        and first_seen.pathway_number = referral.pathway_number
     left join (
-        select episode_id, min(hours_from_referral) as hours_to_diagnosis
+        select patient_id, pathway_number, min(occurred_at) as diagnosed_at
         from fact_cancer_pathway
         where milestone = 'cancer_diagnosis_confirmed'
-        group by episode_id
+        group by patient_id, pathway_number
     ) as diagnosis
-        on diagnosis.episode_id = referral.episode_id
+        on diagnosis.patient_id = referral.patient_id
+        and diagnosis.pathway_number = referral.pathway_number
     left join (
-        select episode_id, min(entered_at) as treatment_started_at
+        select patient_id, pathway_number, min(entered_at) as treatment_started_at
         from fact_pathway_state
         where pathway_type = 'cancer_pathway'
           and state = 'treatment_started'
-        group by episode_id
+        group by patient_id, pathway_number
     ) as treatment
-        on treatment.episode_id = referral.episode_id
+        on treatment.patient_id = referral.patient_id
+        and treatment.pathway_number = referral.pathway_number
 ),
 
 -- Each standard censors at its own horizon: only referrals old enough to
@@ -474,7 +484,9 @@ cancer_episode as materialized (
 cancer_2ww_monthly as (
     select
         date_trunc('month', cancer_episode.referred_at) as month_start,
-        count(*) filter (cancer_episode.hours_to_first_seen <= 336) as within_2ww,
+        count(*) filter (
+            cancer_episode.first_seen_at <= cancer_episode.referred_at + interval 336 hour
+        ) as within_2ww,
         count(*) as referrals
     from cancer_episode
     cross join activity_window
@@ -498,13 +510,15 @@ cancer_2ww_rows as (
 fds_monthly as (
     select
         date_trunc('month', cancer_episode.referred_at) as month_start,
-        count(*) filter (cancer_episode.hours_to_diagnosis <= 672) as within_28d,
+        count(*) filter (
+            cancer_episode.diagnosed_at <= cancer_episode.referred_at + interval 672 hour
+        ) as within_28d,
         count(*) as referrals
     from cancer_episode
     cross join activity_window
     where cancer_episode.referred_at <= activity_window.extract_end - interval 672 hour
       -- cleanup: pathways with no clock reading carry nothing to measure
-      and cancer_episode.hours_to_diagnosis is not null
+      and cancer_episode.diagnosed_at is not null
     group by 1
 ),
 
@@ -550,12 +564,14 @@ cancer_62day_rows as (
 
 -- ------------------------------------------- 3. Diagnostic 6-week wait
 
--- Same shape as FDS: the clock is hours_from_order on the performed
--- milestone, six weeks is 1008 hours, ordered-never-performed stays in the
--- denominator, and the stated cutoff censors orders without a full window.
+-- Same shape as FDS: the clock runs from the order to the episode's first
+-- performed milestone, six weeks is 1008 hours, ordered-never-performed
+-- stays in the denominator, and the stated cutoff censors orders without a
+-- full window.
 diagnostic_order as (
     select
-        fact_diagnostics.episode_id,
+        fact_diagnostics.patient_id,
+        fact_diagnostics.pathway_number,
         fact_diagnostics.occurred_at as ordered_at
     from fact_diagnostics
     cross join activity_window
@@ -565,21 +581,25 @@ diagnostic_order as (
 
 diagnostic_performed as (
     select
-        episode_id,
-        min(hours_from_order) as hours_to_performed
+        patient_id,
+        pathway_number,
+        min(occurred_at) as performed_at
     from fact_diagnostics
     where milestone = 'diagnostic_performed'
-    group by episode_id
+    group by patient_id, pathway_number
 ),
 
 dm01_monthly as (
     select
         date_trunc('month', diagnostic_order.ordered_at) as month_start,
-        count(*) filter (diagnostic_performed.hours_to_performed <= 1008) as within_6w,
+        count(*) filter (
+            diagnostic_performed.performed_at <= diagnostic_order.ordered_at + interval 1008 hour
+        ) as within_6w,
         count(*) as requests
     from diagnostic_order
     left join diagnostic_performed
-        on diagnostic_performed.episode_id = diagnostic_order.episode_id
+        on diagnostic_performed.patient_id = diagnostic_order.patient_id
+        and diagnostic_performed.pathway_number = diagnostic_order.pathway_number
     group by 1
 ),
 
@@ -605,8 +625,8 @@ dm01_rows as (
 -- strictly after the discharge and within 30 days.
 readmission_discharge as (
     select
-        spell_attributed.episode_id,
         spell_attributed.patient_id,
+        spell_attributed.pathway_number,
         spell_attributed.specialty,
         spell_attributed.discharged_at
     from spell_attributed
@@ -697,12 +717,14 @@ mortality_rows as (
 
 -- Over spells discharged in the month that have a medically-fit instant:
 -- the mean fit-to-discharge gap in days. The numerator carries total delay
--- days so the mean is a ratio of sums, reconstructible from the row.
+-- days so the mean is a ratio of sums, reconstructible from the row. The
+-- delay is summed in whole seconds and divided once: a per-row division
+-- would make a floating-point sum whose last digit depends on row order.
 dtoc_monthly as (
     select
         date_trunc('month', discharged_at) as month_start,
         specialty,
-        sum(cast(date_diff('second', fit_at, discharged_at) as decimal(18,4)) / 86400) as delay_days,
+        cast(sum(date_diff('second', fit_at, discharged_at)) as decimal(18,4)) / 86400 as delay_days,
         count(*) as delayed_spells
     from spell_attributed
     where discharged_at is not null
@@ -769,7 +791,7 @@ occupancy_monthly as (
 
 ward_capacity as (
     select
-        main_specialty as specialty,
+        main_specialty_code as specialty,
         sum(total_beds) as total_beds
     from dim_ward
     group by 1
@@ -800,11 +822,11 @@ occupancy_rows as (
 theatre_monthly as (
     select
         dim_theatre.theatre_specialty as specialty,
-        date_trunc('month', fact_theatre_session.used_at) as month_start,
+        date_trunc('month', fact_operation.used_at) as month_start,
         count(*) as sessions_used
-    from fact_theatre_session
+    from fact_operation
     join dim_theatre
-        on dim_theatre.theatre_id = fact_theatre_session.theatre_id
+        on dim_theatre.theatre_id = fact_operation.theatre_id
     group by 1, 2
 ),
 
@@ -842,8 +864,8 @@ theatre_rows as (
 performed_procedure as (
     select
         fact_surgical_pathway.occurred_at as performed_at,
-        dim_procedure.main_specialty as specialty,
-        cast(dim_procedure.tariff as decimal(12,2)) as tariff
+        dim_procedure.main_specialty_code as specialty,
+        cast(dim_procedure.tariff_gbp as decimal(12,2)) as tariff
     from fact_procedure
     join fact_surgical_pathway
         on fact_surgical_pathway.event_id = fact_procedure.event_id
@@ -880,13 +902,13 @@ income_rows as (
 -- ------------------------------------------- 11. Bed-day cost
 
 -- The same census as occupancy, priced: occupied bed-days x the ward's
--- daily cost. cost_per_bed_day is DOUBLE in the catalogue; cast at the
+-- daily cost. cost_per_bed_day_gbp is DOUBLE in the catalogue; cast at the
 -- boundary, per ward, before the multiply.
 bed_cost_monthly as (
     select
         ward_month.specialty,
         ward_month.month_start,
-        sum(ward_month.occupied_days * cast(ward_month.cost_per_bed_day as decimal(12,2))) as cost,
+        sum(ward_month.occupied_days * cast(ward_month.cost_per_bed_day_gbp as decimal(12,2))) as cost,
         sum(ward_month.occupied_days) as occupied_days
     from ward_month
     group by 1, 2
@@ -914,7 +936,7 @@ bed_cost_rows as (
 -- constant per patient, but it is read through the same instant-grain
 -- as-of join as any other patient attribute: the event timestamp against
 -- [valid_from, valid_to) — never the valid_to IS NULL version, and never
--- a day-grain join through the *_date_key columns (12,693 patient-days
+-- a day-grain join on dates or *_date_key columns (12,281 patient-days
 -- carry more than one version; day-grain joins fan out).
 outpatient_resolution as (
     select
@@ -929,7 +951,7 @@ outpatient_quintile as (
     select
         outpatient_resolution.milestone,
         outpatient_resolution.occurred_at,
-        cast(ceil(cast(dim_patient.imd_decile as integer) / 2.0) as integer) as imd_quintile
+        cast(ceil(dim_patient.imd_decile / 2.0) as integer) as imd_quintile
     from outpatient_resolution
     join dim_patient
         on dim_patient.patient_id = outpatient_resolution.patient_id

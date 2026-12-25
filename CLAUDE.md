@@ -43,6 +43,8 @@ exist for Windows and take the same arguments; keep them in sync when changing a
 
 ## How grading works
 
+This is about the tier and pack tracks. Cascade's check follows other rules: see its section below.
+
 `scripts/check.sh` wraps the reference and the candidate as
 `create temp table expected/actual as <query>;` and pipes that plus `scripts/check.sql`
 into `duckdb -readonly`. `check.sql` compares column name/type/position (via `describe`)
@@ -108,7 +110,7 @@ missing/unexpected). Consequences:
 
 - The reference is one `WITH` chain in strict layers (base extracts → conforming →
   one CTE family per metric → dense grid assembly → single-rounding presentation),
-  18 metric keys, one row per month × specialty × metric (2,376 rows, unique key).
+  18 metric keys, one row per month × specialty × metric (2,520 rows, unique key).
   `exercises/nhs/spec.md` pins every ambiguity; the generated
   `datasets/nhs/README.md` is the authoritative metric catalog — change neither
   lightly, and never the dataset README (vendored verbatim).

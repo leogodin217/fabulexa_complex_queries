@@ -4,9 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-TAG=nhs-v1
+TAG=nhs-v2
 ASSET=nhs.duckdb
-SHA256=244439543ba97c2e435c61648d17217a5df7f02344912e8b780deedcb63274aa
+SHA256=a891d0056e36a462465012de7febed32279106774d2dbf9e49ef1a18aeb6a17d
 URL="https://github.com/leogodin217/fabulexa_complex_queries/releases/download/$TAG/$ASSET"
 OUT=warehouse.duckdb
 

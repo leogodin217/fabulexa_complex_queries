@@ -1,6 +1,6 @@
 # NHS performance pack — maintenance exercises
 
-The second of the repo's two exercise sets, and the opposite of
+One of the repo's three exercise sets, and the opposite of
 saas-billing's. That set hands you bad code that produces right answers and
 asks you to decode it. This one hands you **good code** — a single ~1,000-line layered
 reference query over the `nhs` warehouse — and asks you to *live inside
@@ -16,7 +16,7 @@ reference takes.
 | Path | What it is |
 |---|---|
 | `spec.md` | The pinned conventions: output contract, time rules, specialty attribution, all 18 metric definitions, censoring cutoffs |
-| `reference/performance_pack.sql` | The known-good monthly performance pack: one statement, one `WITH` chain, 18 metrics on a dense month × specialty grid (2,376 rows, unique key) |
+| `reference/performance_pack.sql` | The known-good monthly performance pack: one statement, one `WITH` chain, 18 metrics on a dense month × specialty grid (2,520 rows, unique key) |
 | `check.sql` | `pack_diff(expected, actual)` — the `EXCEPT ALL` table macro `scripts/check-pack.sh` uses |
 | `NN-*/` | One exercise each: `ticket.md` (start here) + `query.sql` (the pack as the ticket hands it to you) + `solution.md` / `solution.sql` (spoilers — openly readable, by design) |
 
@@ -42,12 +42,11 @@ symptom, the last one gives you nothing but a diff against the known-good.
 | 10 | `10-imd-stratification` | change | the capstone: a grain change touching every family |
 
 Every bug is one of the warehouse README's documented trap classes, planted
-where the data actually bites: a current-version SCD-2 read, a dropped
-interval predicate, a denominator exclusion, a day-grain join through
-`*_date_key` columns, discarded open intervals, a deleted right-censoring
-cutoff. The header contract at the top of each `query.sql` still states the
-*correct* rule — spotting code that no longer does what its contract says is
-most of the job.
+where the data actually bites: a current-version SCD-2 read, a dropped interval
+predicate, a denominator exclusion, a day-grain join, discarded open intervals,
+a deleted right-censoring cutoff. The header contract at the top of each
+`query.sql` still states the *correct* rule — spotting code that no longer does
+what its contract says is most of the job.
 
 ## Run and check
 

@@ -4,8 +4,8 @@
 **Severity:** High — national return at risk
 **Kind:** Bug, location known
 
-The ED system records **8,467 attendances** over 2023–2025. Summing the
-pack's `ae_4hr_pct` denominators gives **11,980**. Monthly figures are
+The ED system records **8,540 attendances** over 2023–2025. Summing the
+pack's `ae_4hr_pct` denominators gives **12,052**. Monthly figures are
 inflated by varying amounts, the specialty mix has drifted, and the 4-hour
 percentage itself moved in most months even though nothing changed
 clinically.

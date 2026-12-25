@@ -7,14 +7,14 @@ asset of this repo so learners need no Python to obtain it.
 
 | Field | Value |
 |---|---|
-| Source pack | `saas-billing.tar.gz` from forge release `datasets-v7` |
-| Source pack sha256 | `c0d52636db236af3acc6f3b14bab9085728ee88265bd05e31c687d87490d1926` (41,088,922 bytes) |
-| Producer | fabulexa-forge 0.0.1 @ `11a9791` |
-| Emit | `base_format_version` 12, `emit.sidecar_sha256` `f0afa455bd6d5b0ab1d65bed443d3a950ba7ff273e16efe4c6595437bad8ebf8` |
+| Source pack | `saas-billing.tar.gz` from forge release `datasets-v13` |
+| Source pack sha256 | `6f0123a63c2f513a01d6034f1d9717afef2fe0c767700384a96a1248515571da` (62,702,181 bytes) |
+| Producer | fabulexa-forge 0.0.1 @ `dd2f9170` |
+| Emit | `base_format_version` 20, `emit.sidecar_sha256` `e356db3e81e84fae931918ea98599ef93aa2cf33df5b8b4925fc9d11114f7563` |
 | Command | `fabulexa-forge export ./bundle ./dimensional.yaml saas-billing.duckdb --fmt duckdb` (run in the extracted pack) |
-| Warehouse sha256 | `f162d1b44b650d5095d51c7c2406ed104effeb561cd9f8fb08fa7159a1b84d0b` |
-| Warehouse size | 76,034,048 bytes |
-| Release asset | `saas-billing-v3` / `saas-billing.duckdb` |
+| Warehouse sha256 | `c36d078979219689d59bc78b98987482beea0b098590efc75192fdb2e0d70842` |
+| Warehouse size | 60,043,264 bytes |
+| Release asset | `saas-billing-v4` / `saas-billing.duckdb` |
 
 Two companion files forge wrote with the export sit beside this file, copied
 verbatim:
@@ -27,7 +27,7 @@ verbatim:
   constraints.
 
 The command writes the output as `saas-billing.duckdb` rather than the pack's
-suggested `saas-billing-star.duckdb` because the companion files are named
+suggested `saas-billing-warehouse.duckdb` because the companion files are named
 after the database stem, and the README refers to the manifest by that name.
 
 To regenerate: `fabulexa-forge datasets get saas-billing` (it verifies the

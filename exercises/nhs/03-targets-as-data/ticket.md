@@ -16,7 +16,7 @@ target must keep reporting `NULL`. The header's target contract comment
 stays the home of the definitions and sources; only the numbers move into
 data.
 
-The output must not change at all — same columns, same types, same 2,376
+The output must not change at all — same columns, same types, same 2,520
 rows, same values.
 
 ## Acceptance

@@ -1,11 +1,11 @@
 # fabulexa_complex_queries
 
+**New here, or new to SQL at work? Start with [Cascade Coffee Supply](exercises/cascade/README.md).**
+
 Learning and teaching tool to help understand, improve and reverse engineer complex 
 SQL queries. This repo is intended as a learning tool, but also for those who want to 
 create tutorials/vidoes/posts. If you create one, let me know and I will add a link to this 
 README. 
-
-**New here, or new to SQL at work? Start with [Cascade Coffee Supply](exercises/cascade/README.md).**
 
 Issues and PRs are always welcome. 
 
@@ -23,7 +23,8 @@ a few batteries included.
 ## Data
 
 Each dataset is a finished DuckDB warehouse published as a release asset of
-this repo and fetched by a one-line setup script. Saas-billing contains a data warehouse for a 
+this repo and fetched by a one-line setup script. Cascade is the database of a wholesaler of coffee
+equipment, with about sixty people. Saas-billing contains a data warehouse for a 
 fictional SaaS company. NHS represents a National Health Services of England Trust (or hospital if you live elsewhere). The data should look realistic enough.
 
 
@@ -95,7 +96,7 @@ scripts/check-answer.sh cascade 01                   # says what is right and wh
 The billing exercises:
 
 ```bash
-datasets/saas-billing/setup.sh                       # downloads warehouse.duckdb (~76 MB) and verifies it
+datasets/saas-billing/setup.sh                       # downloads warehouse.duckdb (~60 MB) and verifies it
 scripts/run.sh   saas-billing exercises/saas-billing/beginner/inherited.sql
 scripts/check.sh saas-billing beginner exercises/saas-billing/beginner/my_query.sql  # EQUAL / DIFFERENT, exit 0 only on EQUAL
 ```
@@ -117,7 +118,7 @@ source archive, producer version and digests so it can be regenerated.
 ## Ask a colleague
 
 The saas-billing track ships three persona files under
-`exercises/saas-billing/personas/` (the nhs track has none yet). Paste
+`exercises/saas-billing/personas/` (the other two tracks have none yet). Paste
 one into any LLM as its system prompt and it answers as a person at the
 company: a customer success director who knows the deals, a billing analyst
 who knows the numbers, or an analytics engineer who knows the warehouse. Each
@@ -130,11 +131,15 @@ Maybe this will mimic that enough to be useful.
 
 ## Grading
 
-`scripts/check.sh <dataset> <tier> <candidate.sql>` runs the tier's reference
+Cascade has a check of its own, `scripts/check-answer.sh`. It says in plain words what is right in your
+report and what is not. The names, order and types of your columns are up to you.
+
+The other two sets are strict. `scripts/check.sh <dataset> <tier> <candidate.sql>` runs the tier's reference
 and the candidate as temp tables over the read-only warehouse, then compares
 column names, types and order, and the multiset of rows (`EXCEPT ALL` both
-ways). Exact equality is the bar; the conventions file of each track says
-which side of every ambiguity the reference takes, so a `DIFFERENT` verdict
+ways). `scripts/check-pack.sh` compares the rows of two NHS queries in the same way.
+Exact equality is the bar; the conventions file of each track (`spec.md` for NHS)
+says which side of every ambiguity the reference takes, so a `DIFFERENT` verdict
 is always attributable.
 
 ## Use of LLMs

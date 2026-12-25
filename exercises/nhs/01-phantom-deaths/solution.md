@@ -14,14 +14,15 @@ to the patient's **current** `dim_patient` version:
 
 `valid_to IS NULL` is the extract's end, not "now" and not "then": it reads
 every patient's **final** status into all of history. A patient who died in
-November 2025 but had three earlier spells now contributes a "death" to each
-of those spells' admission months. 78 real deaths become 119 phantom ones
-(one per spell of an ever-deceased patient), landing in admission months,
-not death months.
+July 2025 but had three earlier spells now contributes a "death" to each of
+those spells' admission months. 76 real deaths become 116, 40 of them phantoms
+(one per spell of an ever-deceased patient), landing in admission months, not
+death months.
 
-This is the warehouse README's third trap verbatim: *"The current version
-is the tape's end, not 'now'. Joining facts to `valid_to IS NULL` rows reads
-every patient's final status into all of history."*
+This is the warehouse README's "current version" trap verbatim: *"The
+current version is the end of the data, not "now". Joining facts to
+`valid_to IS NULL` rows reads every patient's final status ... into all of
+history."*
 
 Also note the month bug that rode along: with no death instant available,
 the buggy code dated deaths by `admitted_at`.
@@ -48,7 +49,7 @@ through `spell_attributed`; the buggy version simply stopped using it.)
 
 ## Why it was silent
 
-Same columns, same 2,376 rows, every value plausible — mortality merely ran
+Same columns, same 2,520 rows, every value plausible — mortality merely ran
 ~50% hot and shifted between months. Nothing errors; only the register
 comparison (or a set-diff against a known-good pack) catches it.
 
@@ -58,4 +59,4 @@ comparison (or a set-diff against a known-good pack) catches it.
 scripts/check-pack.sh nhs exercises/nhs/reference/performance_pack.sql exercises/nhs/01-phantom-deaths/query.sql
 ```
 
-46 rows differ before the fix; `EQUAL` after.
+44 rows differ before the fix; `EQUAL` after.

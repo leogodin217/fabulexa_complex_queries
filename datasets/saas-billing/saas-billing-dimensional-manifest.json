@@ -18,7 +18,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Unique company identifier (CMP-#####).",
+              "description": "The company's id (CMP-#####); join target of dim_account.company_id, fact_credit.company_id and fact_company_status_history.company_id.",
               "fk": null,
               "from_": "presentation_id",
               "lookup": null,
@@ -29,7 +29,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "CRM lifecycle status: onboarding / active / churned. Renewal reviews do not change it; they are on fact_lifecycle_interval.",
+              "description": null,
               "fk": null,
               "from_": "prop__status",
               "lookup": null,
@@ -43,7 +43,7 @@
                 "date_parse": null,
                 "decimal": null,
                 "elapsed": null,
-                "json_precision": null,
+                "json_keys": null,
                 "ordinal": null,
                 "scd_window": null,
                 "timestamp": {
@@ -52,7 +52,7 @@
                 },
                 "value_map": null
               },
-              "description": "When the company signed up.",
+              "description": "Time the company signed up.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -68,7 +68,7 @@
                 "source": "created_sim_time"
               },
               "derived": null,
-              "description": "dim_date.date_key of the day the company signed up.",
+              "description": "dim_date.date_key of the sign-up day.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -82,16 +82,13 @@
                 "date_parse": null,
                 "decimal": null,
                 "elapsed": null,
-                "json_precision": null,
+                "json_keys": null,
                 "ordinal": null,
-                "scd_window": {
-                  "as_": "date",
-                  "bound": "valid_from"
-                },
+                "scd_window": "valid_from",
                 "timestamp": null,
                 "value_map": null
               },
-              "description": "Date this version of the row took effect.",
+              "description": "Time this status became current. A company can change status twice in one day.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -107,7 +104,7 @@
                 "source": null
               },
               "derived": null,
-              "description": "dim_date.date_key of the day this version took effect.",
+              "description": "dim_date.date_key of the day of valid_from.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -121,16 +118,13 @@
                 "date_parse": null,
                 "decimal": null,
                 "elapsed": null,
-                "json_precision": null,
+                "json_keys": null,
                 "ordinal": null,
-                "scd_window": {
-                  "as_": "date",
-                  "bound": "valid_to"
-                },
+                "scd_window": "valid_to",
                 "timestamp": null,
                 "value_map": null
               },
-              "description": "Date this version was superseded; NULL on the current version.",
+              "description": "Time this status stopped being current; NULL on the current one.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -146,7 +140,7 @@
                 "source": null
               },
               "derived": null,
-              "description": "dim_date.date_key of the day this version was superseded; NULL on the current version.",
+              "description": "dim_date.date_key of valid_to; NULL on the current version.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -154,23 +148,20 @@
               "null": null
             }
           ],
-          "description": "One row per subscribing company, the account holder whose lifecycle runs from onboarding through repeated renewal reviews to churn.",
+          "description": "One version of one subscribing company's subscription status (onboarding, active, cancelling, cancelled). A company that cancels is cancelling until the end of that month, its seats still billed, and cancelled from 00:00 on the 1st. Renewal reviews never change it.",
           "key": [
             "company_id",
-            "valid_from",
-            "status"
+            "valid_from"
           ],
           "name": "dim_company",
           "role": "dim",
           "scd": "type2",
           "source": {
-            "filter": {
-              "prop__actor_type": "company"
-            },
             "grain": "records",
-            "kind": "actor",
+            "kind": "company",
+            "lifecycles": null,
             "property": null,
-            "value": null,
+            "state": null,
             "where": null
           }
         },
@@ -180,7 +171,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Unique account identifier (ACC-#####).",
+              "description": "The company's id (CMP-#####) as the account key; join target of dim_user.account_id, dim_account_terms.account_id, fact_account_engagement.account_id and custom_tier.account_id.",
               "fk": null,
               "from_": "presentation_id",
               "lookup": null,
@@ -191,14 +182,12 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "dim_company.company_id of the CRM company this account belongs to.",
+              "description": "The company itself: the same CMP-##### id as account_id; join to dim_company.company_id and fact_credit.company_id.",
               "fk": {
                 "as_of": null,
                 "member_field": null,
                 "member_path": null,
-                "path": [
-                  "prop__company"
-                ],
+                "path": null,
                 "property": null,
                 "target_key": null,
                 "to": "dim_company",
@@ -214,7 +203,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Account display name.",
+              "description": null,
               "fk": null,
               "from_": "prop__name",
               "lookup": null,
@@ -247,7 +236,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Headcount band of the customer organisation (employees, not seats); it is independent of how many seats the account holds.",
+              "description": "Headcount band of the customer (employees, not seats).",
               "fk": null,
               "from_": "prop__size_band",
               "lookup": null,
@@ -324,7 +313,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Plan tier: starter / professional / enterprise; joins to dim_plan_terms.tier.",
+              "description": "Plan tier (starter, professional, enterprise); joins dim_plan_terms.plan.",
               "fk": null,
               "from_": "prop__plan",
               "lookup": null,
@@ -335,22 +324,22 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": null,
+              "description": "Whether the company subscribes to the SSO add-on (SKU-005), yes or no.",
               "fk": null,
               "from_": "prop__addon_sso",
               "lookup": null,
-              "name": "addon_sso",
+              "name": "has_sso_addon",
               "null": null
             },
             {
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": null,
+              "description": "Whether the company subscribes to the Premium Support add-on (SKU-006), yes or no.",
               "fk": null,
               "from_": "prop__addon_support",
               "lookup": null,
-              "name": "addon_support",
+              "name": "has_premium_support_addon",
               "null": null
             },
             {
@@ -360,7 +349,7 @@
                 "date_parse": null,
                 "decimal": null,
                 "elapsed": null,
-                "json_precision": null,
+                "json_keys": null,
                 "ordinal": null,
                 "scd_window": null,
                 "timestamp": {
@@ -369,7 +358,7 @@
                 },
                 "value_map": null
               },
-              "description": "When the account was provisioned; the free trial runs from here for dim_plan_terms.trial_days.",
+              "description": "Time the company signed up (the start of its free trial).",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -385,7 +374,7 @@
                 "source": "created_sim_time"
               },
               "derived": null,
-              "description": "dim_date.date_key of the day the account was provisioned; its month is the account's first billing month.",
+              "description": "dim_date.date_key of the sign-up day.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -393,7 +382,7 @@
               "null": null
             }
           ],
-          "description": "One row per account, the billing tenant a company provisions — its plan, identity, firmographics, headquarters and billing contact, flat add-ons, and the company it belongs to. The tracked commercial terms live on dim_account_terms.",
+          "description": "One subscribing company as a commercial account: the plan tier, add-on subscriptions and customer profile picked at sign-up.",
           "key": [
             "account_id"
           ],
@@ -401,13 +390,11 @@
           "role": "dim",
           "scd": "type1",
           "source": {
-            "filter": {
-              "prop__entity_type": "company_hub"
-            },
             "grain": "records",
-            "kind": "entity",
+            "kind": "company",
+            "lifecycles": null,
             "property": null,
-            "value": null,
+            "state": null,
             "where": null
           }
         },
@@ -417,7 +404,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "dim_account.account_id of the account these terms belong to.",
+              "description": "The company's id (CMP-#####); join to dim_account.account_id.",
               "fk": null,
               "from_": "presentation_id",
               "lookup": null,
@@ -439,7 +426,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Percent of list this account pays for rated usage; 100 until an enterprise renewal negotiates it down.",
+              "description": "Percent of the list rate this company pays for usage; 100 until an enterprise renewal negotiates a discount.",
               "fk": null,
               "from_": "prop__pct_of_list_rate",
               "lookup": null,
@@ -450,22 +437,22 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Usage spend (USD) the account committed to for the review term that opened with this version; 0 means no commitment. Consecutive versions whose term_commit changed bound one term.",
+              "description": "Usage spend committed for the current term (USD); 0 means no commitment. A term starts where this value changes.",
               "fk": null,
               "from_": "prop__term_commit",
               "lookup": null,
-              "name": "term_commit",
+              "name": "committed_spend_usd",
               "null": null
             },
             {
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Negotiated included Core units per seat per month; NULL until an enterprise review sets it. Overrides dim_plan_terms.included_units_per_seat when present.",
+              "description": "Negotiated included Core units per seat per month; NULL until an enterprise review sets it, and overrides dim_plan_terms.included_units_per_seat when present.",
               "fk": null,
               "from_": "prop__allowance_override",
               "lookup": null,
-              "name": "allowance_override",
+              "name": "included_units_per_seat_override",
               "null": null
             },
             {
@@ -475,13 +462,13 @@
                 "date_parse": null,
                 "decimal": null,
                 "elapsed": null,
-                "json_precision": null,
+                "json_keys": null,
                 "ordinal": null,
                 "scd_window": "valid_from",
                 "timestamp": null,
                 "value_map": null
               },
-              "description": "Instant this version of the row took effect.",
+              "description": "Time these terms took effect.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -497,7 +484,7 @@
                 "source": null
               },
               "derived": null,
-              "description": "dim_date.date_key of the day this version took effect.",
+              "description": "dim_date.date_key of the day these terms took effect.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -511,13 +498,13 @@
                 "date_parse": null,
                 "decimal": null,
                 "elapsed": null,
-                "json_precision": null,
+                "json_keys": null,
                 "ordinal": null,
                 "scd_window": "valid_to",
                 "timestamp": null,
                 "value_map": null
               },
-              "description": "Instant this version was superseded; NULL on the current version.",
+              "description": "Time these terms were superseded; NULL on the current terms.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -533,7 +520,7 @@
                 "source": null
               },
               "derived": null,
-              "description": "dim_date.date_key of the day this version was superseded; NULL on the current version.",
+              "description": "dim_date.date_key of valid_to; NULL on the current terms.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -541,7 +528,7 @@
               "null": null
             }
           ],
-          "description": "One row per version of an account's commercial terms — seat price, negotiated usage discount, committed spend, and allowance override — bounded by the interval each version was current for. Each version is an amendment made at a renewal review.",
+          "description": "One version of one company's negotiated terms: seat price, usage discount, committed spend and allowance. A version starts where any of the four changes.",
           "key": [
             "account_id",
             "valid_from"
@@ -550,13 +537,11 @@
           "role": "dim",
           "scd": "type2",
           "source": {
-            "filter": {
-              "prop__entity_type": "company_hub"
-            },
             "grain": "records",
-            "kind": "entity",
+            "kind": "company",
+            "lifecycles": null,
             "property": null,
-            "value": null,
+            "state": null,
             "where": null
           }
         },
@@ -566,7 +551,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Unique plan-terms identifier (PLN-##).",
+              "description": null,
               "fk": null,
               "from_": "presentation_id",
               "lookup": null,
@@ -577,11 +562,11 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "The plan tier this row governs; joins to dim_account.plan.",
+              "description": "Plan tier (starter, professional, enterprise); dim_account.plan joins it.",
               "fk": null,
               "from_": "prop__tier",
               "lookup": null,
-              "name": "tier",
+              "name": "plan",
               "null": null
             },
             {
@@ -629,7 +614,7 @@
               "null": null
             }
           ],
-          "description": "One row per plan tier's published commercial terms — list seat price, included Core units per seat per month, free-trial length, and credit validity. Joined from dim_account.plan.",
+          "description": "The published terms of one plan tier: list seat price, monthly usage allowance per seat, free-trial length and credit validity.",
           "key": [
             "plan_terms_id"
           ],
@@ -637,13 +622,11 @@
           "role": "dim",
           "scd": "type1",
           "source": {
-            "filter": {
-              "prop__entity_type": "plan_terms"
-            },
             "grain": "records",
-            "kind": "entity",
+            "kind": "plan_terms",
+            "lifecycles": null,
             "property": null,
-            "value": null,
+            "state": null,
             "where": null
           }
         },
@@ -653,7 +636,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Unique SKU identifier (SKU-###).",
+              "description": "The SKU's id (SKU-###); join target of every sku_id column.",
               "fk": null,
               "from_": "presentation_id",
               "lookup": null,
@@ -664,7 +647,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "SKU display name.",
+              "description": null,
               "fk": null,
               "from_": "prop__name",
               "lookup": null,
@@ -686,7 +669,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "List price per unit of usage volume; the rate a metered SKU is billed at when it has no ladder rows (Workflow), and the base a custom_tier pct_of_list applies to.",
+              "description": "List price per unit of usage volume; the rate a metered SKU with no dim_rate_tier rows is billed at, and the base a custom_tier pct_of_list applies to.",
               "fk": null,
               "from_": "prop__standard_rate",
               "lookup": null,
@@ -711,7 +694,7 @@
                 "date_parse": null,
                 "decimal": null,
                 "elapsed": null,
-                "json_precision": null,
+                "json_keys": null,
                 "ordinal": null,
                 "scd_window": null,
                 "timestamp": {
@@ -720,7 +703,7 @@
                 },
                 "value_map": null
               },
-              "description": "When the SKU entered the catalogue; Workflow launched mid-run and has no usage before this.",
+              "description": "Time the SKU entered the catalogue.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -736,7 +719,7 @@
                 "source": "created_sim_time"
               },
               "derived": null,
-              "description": "dim_date.date_key of the day the SKU entered the catalogue.",
+              "description": "dim_date.date_key of the launch day.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -744,7 +727,7 @@
               "null": null
             }
           ],
-          "description": "One row per product line in the catalogue — metered SKUs rated per unit of usage volume through the rate ladder, flat SKUs billed a fixed monthly fee.",
+          "description": "One product line: how it is billed (metered or flat), its list rate per unit of usage and, when flat, its monthly fee.",
           "key": [
             "sku_id"
           ],
@@ -752,13 +735,11 @@
           "role": "dim",
           "scd": "type1",
           "source": {
-            "filter": {
-              "prop__entity_type": "sku"
-            },
             "grain": "records",
-            "kind": "entity",
+            "kind": "sku",
+            "lifecycles": null,
             "property": null,
-            "value": null,
+            "state": null,
             "where": null
           }
         },
@@ -768,7 +749,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Unique band identifier (RT-###).",
+              "description": null,
               "fk": null,
               "from_": "presentation_id",
               "lookup": null,
@@ -779,7 +760,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "dim_sku.sku_id of the SKU this band prices.",
+              "description": "The SKU this band prices; join to dim_sku.sku_id.",
               "fk": {
                 "as_of": null,
                 "member_field": null,
@@ -824,7 +805,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Inclusive upper bound of the band; NULL on the open-ended top band.",
+              "description": null,
               "fk": null,
               "from_": "prop__to_units",
               "lookup": null,
@@ -835,7 +816,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Price per unit (USD) inside this band, before the account's negotiated pct_of_list_rate.",
+              "description": null,
               "fk": null,
               "from_": "prop__rate",
               "lookup": null,
@@ -849,7 +830,7 @@
                 "date_parse": null,
                 "decimal": null,
                 "elapsed": null,
-                "json_precision": null,
+                "json_keys": null,
                 "ordinal": null,
                 "scd_window": null,
                 "timestamp": {
@@ -858,7 +839,7 @@
                 },
                 "value_map": null
               },
-              "description": "Instant this band came into force.",
+              "description": "Time this band took effect.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -874,7 +855,7 @@
                 "source": "created_sim_time"
               },
               "derived": null,
-              "description": "dim_date.date_key of the day this band came into force.",
+              "description": "dim_date.date_key of effective_from.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -888,7 +869,7 @@
                 "date_parse": null,
                 "decimal": null,
                 "elapsed": null,
-                "json_precision": null,
+                "json_keys": null,
                 "ordinal": null,
                 "scd_window": null,
                 "timestamp": {
@@ -897,7 +878,7 @@
                 },
                 "value_map": null
               },
-              "description": "Instant this band was withdrawn; NULL while still in force.",
+              "description": "Time this band was retired; NULL while it is in force.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -913,7 +894,7 @@
                 "source": "deactivated_at"
               },
               "derived": null,
-              "description": "dim_date.date_key of the day this band was withdrawn; NULL while still in force.",
+              "description": "dim_date.date_key of effective_to; NULL while in force.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -921,7 +902,7 @@
               "null": null
             }
           ],
-          "description": "One row per band of a metered SKU's graduated price ladder — cumulative monthly volume bounds and the per-unit rate inside the band. A repriced band is a new row with its own effective window, never an edit of the old one.",
+          "description": "One band of a metered SKU's graduated price ladder: cumulative monthly volume bounds and the per-unit rate inside them. A repriced band is a new row with its own effective window, never an edit of the old one.",
           "key": [
             "rate_tier_id"
           ],
@@ -929,13 +910,11 @@
           "role": "dim",
           "scd": "type1",
           "source": {
-            "filter": {
-              "prop__entity_type": "rate_tier"
-            },
             "grain": "records",
-            "kind": "entity",
+            "kind": "rate_tier",
+            "lifecycles": null,
             "property": null,
-            "value": null,
+            "state": null,
             "where": null
           }
         },
@@ -945,7 +924,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Unique promotion identifier (PRM-###).",
+              "description": null,
               "fk": null,
               "from_": "presentation_id",
               "lookup": null,
@@ -956,7 +935,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "dim_sku.sku_id of the SKU whose usage the promotion waives.",
+              "description": "The SKU whose usage the campaign waives; join to dim_sku.sku_id.",
               "fk": {
                 "as_of": null,
                 "member_field": null,
@@ -979,7 +958,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Promotion display name.",
+              "description": null,
               "fk": null,
               "from_": "prop__name",
               "lookup": null,
@@ -994,7 +973,7 @@
               "fk": null,
               "from_": "prop__kind",
               "lookup": null,
-              "name": "kind",
+              "name": "promotion_type",
               "null": null
             },
             {
@@ -1004,7 +983,7 @@
                 "date_parse": null,
                 "decimal": null,
                 "elapsed": null,
-                "json_precision": null,
+                "json_keys": null,
                 "ordinal": null,
                 "scd_window": null,
                 "timestamp": {
@@ -1013,7 +992,7 @@
                 },
                 "value_map": null
               },
-              "description": "Instant the promotion became active.",
+              "description": "Time the campaign started.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -1029,7 +1008,7 @@
                 "source": "created_sim_time"
               },
               "derived": null,
-              "description": "dim_date.date_key of the day the promotion became active.",
+              "description": "dim_date.date_key of starts_at.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -1043,7 +1022,7 @@
                 "date_parse": null,
                 "decimal": null,
                 "elapsed": null,
-                "json_precision": null,
+                "json_keys": null,
                 "ordinal": null,
                 "scd_window": null,
                 "timestamp": {
@@ -1052,7 +1031,7 @@
                 },
                 "value_map": null
               },
-              "description": "Instant the promotion ended; NULL if still active at the end of the extract.",
+              "description": "Time the campaign ended (exclusive).",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -1068,7 +1047,7 @@
                 "source": "deactivated_at"
               },
               "derived": null,
-              "description": "dim_date.date_key of the day the promotion ended; NULL if still active at the end of the extract.",
+              "description": "dim_date.date_key of ends_at.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -1076,7 +1055,7 @@
               "null": null
             }
           ],
-          "description": "One row per dated campaign that waives rating on one SKU while active — the billing-side record of each spring push.",
+          "description": "One dated campaign that waives rating on one SKU while it runs.",
           "key": [
             "promotion_id"
           ],
@@ -1084,13 +1063,11 @@
           "role": "dim",
           "scd": "type1",
           "source": {
-            "filter": {
-              "prop__entity_type": "promotion"
-            },
             "grain": "records",
-            "kind": "entity",
+            "kind": "promotion",
+            "lifecycles": null,
             "property": null,
-            "value": null,
+            "state": null,
             "where": null
           }
         },
@@ -1100,7 +1077,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Unique credit identifier (CRD-#####).",
+              "description": null,
               "fk": null,
               "from_": "presentation_id",
               "lookup": null,
@@ -1111,7 +1088,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "dim_company.company_id of the company the credit was issued to; reach its account through dim_account.company_id.",
+              "description": "The company whose review issued the credit (CMP-#####); join to dim_company.company_id or dim_account.company_id.",
               "fk": {
                 "as_of": null,
                 "member_field": null,
@@ -1134,7 +1111,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Face value of the credit (USD) at issue.",
+              "description": null,
               "fk": null,
               "from_": "prop__amount",
               "lookup": null,
@@ -1159,7 +1136,7 @@
                 "date_parse": null,
                 "decimal": null,
                 "elapsed": null,
-                "json_precision": null,
+                "json_keys": null,
                 "ordinal": null,
                 "scd_window": null,
                 "timestamp": {
@@ -1168,7 +1145,7 @@
                 },
                 "value_map": null
               },
-              "description": "When the credit was issued; it expires issued_at + dim_plan_terms.credit_validity_days later.",
+              "description": "Time the credit was issued.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -1184,7 +1161,7 @@
                 "source": "created_sim_time"
               },
               "derived": null,
-              "description": "dim_date.date_key of the issue day; the credit enters the ledger in that month.",
+              "description": "dim_date.date_key of issued_at.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -1192,7 +1169,7 @@
               "null": null
             }
           ],
-          "description": "One row per one-time credit issued to a company after a renewal review — face value and reason. Whether and when it is consumed against invoices is derived by the billing query, never stored.",
+          "description": "One credit issued to a company after a renewal review: its face value and reason. How much each invoice consumes is the billing query's job.",
           "key": [
             "credit_id"
           ],
@@ -1200,13 +1177,11 @@
           "role": "fact",
           "scd": null,
           "source": {
-            "filter": {
-              "prop__entity_type": "credit"
-            },
             "grain": "records",
-            "kind": "entity",
+            "kind": "credit",
+            "lifecycles": null,
             "property": null,
-            "value": null,
+            "state": null,
             "where": null
           }
         },
@@ -1216,7 +1191,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Unique user identifier (USR-######).",
+              "description": "The user's id (USR-######); join target of dim_user_status.user_id, fact_usage_event.user_id and fact_user_status_history.user_id.",
               "fk": null,
               "from_": "presentation_id",
               "lookup": null,
@@ -1227,7 +1202,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "dim_account.account_id of the account this user's seat belongs to.",
+              "description": "The company (CMP-#####) this seat belongs to; join to dim_account.account_id.",
               "fk": {
                 "as_of": null,
                 "member_field": null,
@@ -1308,7 +1283,7 @@
                 "date_parse": null,
                 "decimal": null,
                 "elapsed": null,
-                "json_precision": null,
+                "json_keys": null,
                 "ordinal": null,
                 "scd_window": null,
                 "timestamp": {
@@ -1317,7 +1292,7 @@
                 },
                 "value_map": null
               },
-              "description": "When the user's seat was created.",
+              "description": "Time the seat was created.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -1333,7 +1308,7 @@
                 "source": "created_sim_time"
               },
               "derived": null,
-              "description": "dim_date.date_key of the day the user's seat was created.",
+              "description": "dim_date.date_key of the seat's creation day.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -1341,7 +1316,7 @@
               "null": null
             }
           ],
-          "description": "One row per seat holder, an individual working inside a subscribing company's account.",
+          "description": "One seat holder working inside a subscribing company.",
           "key": [
             "user_id"
           ],
@@ -1349,13 +1324,11 @@
           "role": "dim",
           "scd": "type1",
           "source": {
-            "filter": {
-              "prop__actor_type": "user"
-            },
             "grain": "records",
-            "kind": "actor",
+            "kind": "user",
+            "lifecycles": null,
             "property": null,
-            "value": null,
+            "state": null,
             "where": null
           }
         },
@@ -1365,7 +1338,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Unique user identifier (USR-######).",
+              "description": "The user's id (USR-######); join to dim_user.user_id.",
               "fk": null,
               "from_": "presentation_id",
               "lookup": null,
@@ -1376,7 +1349,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Seat lifecycle status: provisioned / active / using / offboarded.",
+              "description": null,
               "fk": null,
               "from_": "prop__status",
               "lookup": null,
@@ -1390,16 +1363,13 @@
                 "date_parse": null,
                 "decimal": null,
                 "elapsed": null,
-                "json_precision": null,
+                "json_keys": null,
                 "ordinal": null,
-                "scd_window": {
-                  "as_": "date",
-                  "bound": "valid_from"
-                },
+                "scd_window": "valid_from",
                 "timestamp": null,
                 "value_map": null
               },
-              "description": "Date this version of the row took effect.",
+              "description": "Time this status became current. A seat can change status twice in one day.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -1415,7 +1385,7 @@
                 "source": null
               },
               "derived": null,
-              "description": "dim_date.date_key of the day this version took effect.",
+              "description": "dim_date.date_key of the day of valid_from.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -1429,16 +1399,13 @@
                 "date_parse": null,
                 "decimal": null,
                 "elapsed": null,
-                "json_precision": null,
+                "json_keys": null,
                 "ordinal": null,
-                "scd_window": {
-                  "as_": "date",
-                  "bound": "valid_to"
-                },
+                "scd_window": "valid_to",
                 "timestamp": null,
                 "value_map": null
               },
-              "description": "Date this version was superseded; NULL on the current version.",
+              "description": "Time this status stopped being current; NULL on the current one.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -1454,7 +1421,7 @@
                 "source": null
               },
               "derived": null,
-              "description": "dim_date.date_key of the day this version was superseded; NULL on the current version.",
+              "description": "dim_date.date_key of valid_to; NULL on the current version.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -1462,23 +1429,20 @@
               "null": null
             }
           ],
-          "description": "One row per seat's status interval, tracking a user's lifecycle from provisioned through active/using to offboarded; billable seat-days are the active/using intervals.",
+          "description": "One version of one seat's status (provisioned, active, offboarded); a seat in a usage session stays active, and so does every active seat of a cancelling company until the instant the company is cancelled, when it is offboarded.",
           "key": [
             "user_id",
-            "valid_from",
-            "status"
+            "valid_from"
           ],
           "name": "dim_user_status",
           "role": "dim",
           "scd": "type2",
           "source": {
-            "filter": {
-              "prop__actor_type": "user"
-            },
             "grain": "records",
-            "kind": "actor",
+            "kind": "user",
+            "lifecycles": null,
             "property": null,
-            "value": null,
+            "state": null,
             "where": null
           }
         },
@@ -1488,7 +1452,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Sequential event id (0-based), ascending in event order.",
+              "description": "The session's id (dense, in creation order).",
               "fk": null,
               "from_": "record_index",
               "lookup": null,
@@ -1502,7 +1466,7 @@
                 "date_parse": null,
                 "decimal": null,
                 "elapsed": null,
-                "json_precision": null,
+                "json_keys": null,
                 "ordinal": null,
                 "scd_window": null,
                 "timestamp": {
@@ -1511,7 +1475,7 @@
                 },
                 "value_map": null
               },
-              "description": "When the usage session occurred.",
+              "description": "Time the session was recorded.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -1527,7 +1491,7 @@
                 "source": "created_sim_time"
               },
               "derived": null,
-              "description": "dim_date.date_key of the session's day; usage is billed in that month.",
+              "description": "dim_date.date_key of occurred_at.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -1538,14 +1502,16 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "dim_user.user_id of the user who ran the session.",
+              "description": "The seat holder who ran the session; join to dim_user.user_id.",
               "fk": {
                 "as_of": null,
                 "member_field": null,
                 "member_path": null,
                 "path": [
-                  "prop__journey_instance",
-                  "prop__actor"
+                  {
+                    "column": "prop__subject",
+                    "kind": "user"
+                  }
                 ],
                 "property": null,
                 "target_key": null,
@@ -1562,10 +1528,10 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "dim_sku.sku_id of the product line the session was recorded against.",
+              "description": "The SKU the session used; join to dim_sku.sku_id.",
               "fk": {
                 "as_of": null,
-                "member_field": "entity",
+                "member_field": "bound",
                 "member_path": null,
                 "path": null,
                 "property": "bindings",
@@ -1584,30 +1550,16 @@
             {
               "correlation": null,
               "date_ref": null,
-              "derived": {
-                "date_parse": null,
-                "decimal": null,
-                "elapsed": null,
-                "json_precision": {
-                  "from_": "prop__context",
-                  "leaves": {
-                    "volume": 2
-                  }
-                },
-                "ordinal": null,
-                "scd_window": null,
-                "timestamp": null,
-                "value_map": null
-              },
-              "description": "JSON detail of the usage session; its `volume` leaf is the metered quantity in the SKU's units, rounded to 2dp.",
+              "derived": null,
+              "description": "The session's JSON payload; the metered quantity is its `volume` key (json_extract(context, '$.volume')).",
               "fk": null,
-              "from_": null,
+              "from_": "prop__context",
               "lookup": null,
               "name": "context",
               "null": null
             }
           ],
-          "description": "One row per product usage session — the volume a seat holder ran, attributed to the SKU the session bound.",
+          "description": "One product usage session: the volume a seat holder ran, attributed to the SKU the session bound.",
           "key": [
             "usage_event_id"
           ],
@@ -1615,12 +1567,14 @@
           "role": "fact",
           "scd": null,
           "source": {
-            "filter": null,
             "grain": "records",
-            "kind": "tick_decision",
+            "kind": "engine__decision",
+            "lifecycles": null,
             "property": null,
-            "value": null,
-            "where": null
+            "state": null,
+            "where": {
+              "prop__decision_type": "usage_event"
+            }
           }
         },
         {
@@ -1629,40 +1583,12 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "Id of the lifecycle this interval belongs to; rows sharing an id form one company or user lifecycle timeline.",
-              "fk": null,
-              "from_": "record_id",
-              "lookup": null,
-              "name": "lifecycle_id",
-              "null": null
-            },
-            {
-              "correlation": null,
-              "date_ref": null,
-              "derived": null,
-              "description": "Which lifecycle this is: company_lifecycle or user_lifecycle.",
-              "fk": null,
-              "from_": null,
-              "lookup": {
-                "path": null,
-                "property": "journey_type",
-                "to": null
-              },
-              "name": "lifecycle_type",
-              "null": null
-            },
-            {
-              "correlation": null,
-              "date_ref": null,
-              "derived": null,
-              "description": "dim_company.company_id for company_lifecycle rows; NULL on user_lifecycle rows.",
+              "description": "The company; join to dim_company.company_id.",
               "fk": {
                 "as_of": null,
                 "member_field": null,
                 "member_path": null,
-                "path": [
-                  "prop__actor"
-                ],
+                "path": null,
                 "property": null,
                 "target_key": null,
                 "to": "dim_company",
@@ -1678,30 +1604,7 @@
               "correlation": null,
               "date_ref": null,
               "derived": null,
-              "description": "dim_user.user_id for user_lifecycle rows; NULL on company_lifecycle rows.",
-              "fk": {
-                "as_of": null,
-                "member_field": null,
-                "member_path": null,
-                "path": [
-                  "prop__actor"
-                ],
-                "property": null,
-                "target_key": null,
-                "to": "dim_user",
-                "via": "reference",
-                "where": null
-              },
-              "from_": null,
-              "lookup": null,
-              "name": "user_id",
-              "null": null
-            },
-            {
-              "correlation": null,
-              "date_ref": null,
-              "derived": null,
-              "description": "Lifecycle state occupied during this interval.",
+              "description": null,
               "fk": null,
               "from_": "value",
               "lookup": null,
@@ -1715,7 +1618,7 @@
                 "date_parse": null,
                 "decimal": null,
                 "elapsed": null,
-                "json_precision": null,
+                "json_keys": null,
                 "ordinal": null,
                 "scd_window": null,
                 "timestamp": {
@@ -1724,7 +1627,7 @@
                 },
                 "value_map": null
               },
-              "description": "When the lifecycle entered this state.",
+              "description": "Time the company entered the state.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -1738,7 +1641,7 @@
                 "date_parse": null,
                 "decimal": null,
                 "elapsed": null,
-                "json_precision": null,
+                "json_keys": null,
                 "ordinal": null,
                 "scd_window": null,
                 "timestamp": {
@@ -1747,7 +1650,7 @@
                 },
                 "value_map": null
               },
-              "description": "When the lifecycle left this state; NULL if it was still in this state at the end of the extract.",
+              "description": "Time the company left the state; NULL on an interval still open at the extract's end.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -1763,7 +1666,7 @@
                 "source": "sim_time"
               },
               "derived": null,
-              "description": "dim_date.date_key of the day the state was entered.",
+              "description": "dim_date.date_key of started_at.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -1779,7 +1682,7 @@
                 "source": "lead_sim_time"
               },
               "derived": null,
-              "description": "dim_date.date_key of the day the state was left; NULL while still occupied.",
+              "description": "dim_date.date_key of ended_at; NULL like ended_at.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -1787,20 +1690,264 @@
               "null": null
             }
           ],
-          "description": "One row per state interval occupied by a company or user lifecycle.",
+          "description": "One interval a company spent in one state of its account: onboarding, active, reviewed (a renewal review), credit_issued, cancelling (to the end of the month it cancels in), cancelled.",
           "key": [
-            "lifecycle_id",
+            "company_id",
             "started_at"
           ],
-          "name": "fact_lifecycle_interval",
+          "name": "fact_company_status_history",
           "role": "fact",
           "scd": null,
           "source": {
-            "filter": null,
             "grain": "history_interval",
-            "kind": "journey_instance",
-            "property": "current_state",
-            "value": null,
+            "kind": "company",
+            "lifecycles": null,
+            "property": "state__company_lifecycle",
+            "state": null,
+            "where": null
+          }
+        },
+        {
+          "columns": [
+            {
+              "correlation": null,
+              "date_ref": null,
+              "derived": null,
+              "description": "The seat holder; join to dim_user.user_id.",
+              "fk": {
+                "as_of": null,
+                "member_field": null,
+                "member_path": null,
+                "path": null,
+                "property": null,
+                "target_key": null,
+                "to": "dim_user",
+                "via": "reference",
+                "where": null
+              },
+              "from_": null,
+              "lookup": null,
+              "name": "user_id",
+              "null": null
+            },
+            {
+              "correlation": null,
+              "date_ref": null,
+              "derived": null,
+              "description": null,
+              "fk": null,
+              "from_": "value",
+              "lookup": null,
+              "name": "state",
+              "null": null
+            },
+            {
+              "correlation": null,
+              "date_ref": null,
+              "derived": {
+                "date_parse": null,
+                "decimal": null,
+                "elapsed": null,
+                "json_keys": null,
+                "ordinal": null,
+                "scd_window": null,
+                "timestamp": {
+                  "as_": null,
+                  "source": "sim_time"
+                },
+                "value_map": null
+              },
+              "description": "Time the seat entered the state.",
+              "fk": null,
+              "from_": null,
+              "lookup": null,
+              "name": "started_at",
+              "null": null
+            },
+            {
+              "correlation": null,
+              "date_ref": null,
+              "derived": {
+                "date_parse": null,
+                "decimal": null,
+                "elapsed": null,
+                "json_keys": null,
+                "ordinal": null,
+                "scd_window": null,
+                "timestamp": {
+                  "as_": null,
+                  "source": "lead_sim_time"
+                },
+                "value_map": null
+              },
+              "description": "Time the seat left the state; NULL on an interval still open at the extract's end.",
+              "fk": null,
+              "from_": null,
+              "lookup": null,
+              "name": "ended_at",
+              "null": null
+            },
+            {
+              "correlation": null,
+              "date_ref": {
+                "format": null,
+                "from_": null,
+                "scd_window": null,
+                "source": "sim_time"
+              },
+              "derived": null,
+              "description": "dim_date.date_key of started_at.",
+              "fk": null,
+              "from_": null,
+              "lookup": null,
+              "name": "started_date_key",
+              "null": null
+            },
+            {
+              "correlation": null,
+              "date_ref": {
+                "format": null,
+                "from_": null,
+                "scd_window": null,
+                "source": "lead_sim_time"
+              },
+              "derived": null,
+              "description": "dim_date.date_key of ended_at; NULL like ended_at.",
+              "fk": null,
+              "from_": null,
+              "lookup": null,
+              "name": "ended_date_key",
+              "null": null
+            }
+          ],
+          "description": "One interval a seat spent in one state: provisioned, active (idle between sessions), using (inside a session), offboarded (from the instant its company is cancelled).",
+          "key": [
+            "user_id",
+            "started_at"
+          ],
+          "name": "fact_user_status_history",
+          "role": "fact",
+          "scd": null,
+          "source": {
+            "grain": "history_interval",
+            "kind": "user",
+            "lifecycles": null,
+            "property": "state__user_lifecycle",
+            "state": null,
+            "where": null
+          }
+        },
+        {
+          "columns": [
+            {
+              "correlation": null,
+              "date_ref": null,
+              "derived": null,
+              "description": "The company; join to dim_account.account_id.",
+              "fk": {
+                "as_of": null,
+                "member_field": null,
+                "member_path": null,
+                "path": null,
+                "property": null,
+                "target_key": null,
+                "to": "dim_account",
+                "via": "reference",
+                "where": null
+              },
+              "from_": null,
+              "lookup": null,
+              "name": "account_id",
+              "null": null
+            },
+            {
+              "correlation": null,
+              "date_ref": null,
+              "derived": null,
+              "description": "The published score, a DOUBLE (the property's declared type); NULL on the company's first interval, before the first daily roll-up.",
+              "fk": null,
+              "from_": "value",
+              "lookup": null,
+              "name": "engagement_score",
+              "null": null
+            },
+            {
+              "correlation": null,
+              "date_ref": null,
+              "derived": {
+                "date_parse": null,
+                "decimal": null,
+                "elapsed": null,
+                "json_keys": null,
+                "ordinal": null,
+                "scd_window": null,
+                "timestamp": {
+                  "as_": null,
+                  "source": "sim_time"
+                },
+                "value_map": null
+              },
+              "description": "Time the roll-up published this score.",
+              "fk": null,
+              "from_": null,
+              "lookup": null,
+              "name": "score_from",
+              "null": null
+            },
+            {
+              "correlation": null,
+              "date_ref": null,
+              "derived": {
+                "date_parse": null,
+                "decimal": null,
+                "elapsed": null,
+                "json_keys": null,
+                "ordinal": null,
+                "scd_window": null,
+                "timestamp": {
+                  "as_": null,
+                  "source": "lead_sim_time"
+                },
+                "value_map": null
+              },
+              "description": "Time a different score replaced it; NULL on the company's last score.",
+              "fk": null,
+              "from_": null,
+              "lookup": null,
+              "name": "score_to",
+              "null": null
+            },
+            {
+              "correlation": null,
+              "date_ref": {
+                "format": null,
+                "from_": null,
+                "scd_window": null,
+                "source": "sim_time"
+              },
+              "derived": null,
+              "description": "dim_date.date_key of score_from.",
+              "fk": null,
+              "from_": null,
+              "lookup": null,
+              "name": "score_from_date_key",
+              "null": null
+            }
+          ],
+          "description": "One interval during which a company's daily engagement score (1-100, from its count of actively seated users) held one value.",
+          "key": [
+            "account_id",
+            "score_from"
+          ],
+          "name": "fact_account_engagement",
+          "role": "fact",
+          "scd": null,
+          "source": {
+            "grain": "history_interval",
+            "kind": "company",
+            "lifecycles": null,
+            "property": "engagement_score",
+            "state": null,
             "where": null
           }
         }
@@ -1808,8 +1955,12 @@
     },
     "incremental": null,
     "keys": {
-      "actor": "presentation_id",
-      "entity": "presentation_id"
+      "company": "presentation_id",
+      "plan_terms": "presentation_id",
+      "promotion": "presentation_id",
+      "rate_tier": "presentation_id",
+      "sku": "presentation_id",
+      "user": "presentation_id"
     },
     "mode": "dimensional",
     "readme_overlay": "README-overlay.md",
@@ -1828,47 +1979,49 @@
           "sku_id": "VARCHAR",
           "to_units": "BIGINT"
         },
-        "description": "Negotiated per-account price ladders for the largest enterprise accounts, maintained by account management outside the product. Rows here override dim_rate_tier for that account and SKU while effective; forge carries them verbatim and enforces no reference.",
+        "description": "Negotiated per-company price ladders for the four largest enterprise companies by total usage volume, maintained by account management outside the product. The bands and rates are the author's data, with no reference enforced. Rows override dim_rate_tier for that company and SKU while effective.",
         "descriptions": {
-          "account_id": "dim_account.account_id the ladder belongs to (ACC-#####); not checked against the warehouse.",
-          "effective_from": "First day the ladder applies, one of the account's renewal-review dates.",
-          "effective_to": "Last day the ladder applies (inclusive); empty while still in force.",
-          "from_units": "Inclusive lower bound of cumulative monthly volume the band applies to.",
-          "ordinal": "Position of the band within its ladder, from 1 upward; restarts at 1 in each effective window.",
-          "pct_of_list": "Percent of dim_sku.standard_rate charged inside the band, replacing the account's pct_of_list_rate; empty when the row carries a rate.",
-          "rate": "Negotiated price per unit (USD) inside the band; empty when the row is priced as pct_of_list instead.",
-          "sku_id": "dim_sku.sku_id the ladder prices (SKU-###); not checked against the warehouse.",
-          "to_units": "Inclusive upper bound of the band; empty on the open-ended top band."
+          "account_id": "The company (CMP-#####), written as dim_account.account_id; nothing checks it exists.",
+          "effective_from": "First day the row is in force (one of the company's renewal-review dates).",
+          "effective_to": "Last day the row is in force, inclusive; empty while still in force.",
+          "from_units": "Inclusive lower bound of cumulative monthly volume, one more than the band below's to_units. Unlike dim_rate_tier.from_units, which the band starts above.",
+          "ordinal": "Band position within this company's ladder for the SKU, restarting at 1 in each window.",
+          "pct_of_list": "Percent of dim_sku.standard_rate charged in the band, replacing the company's pct_of_list_rate; empty when the row carries rate.",
+          "rate": "Per-unit price for the band; empty when the row carries pct_of_list instead.",
+          "sku_id": "The SKU (SKU-###), written as dim_sku.sku_id.",
+          "to_units": "Inclusive upper bound; empty on the open-ended top band."
         },
         "file": "custom_tier.csv",
         "name": "custom_tier",
         "rows": null
       }
-    ]
+    ],
+    "title": "B2B software vendor: billing warehouse"
   },
   "emit": {
-    "base_format_version": 12,
+    "base_format_version": 20,
     "fork_path": "trunk",
+    "forked_at": null,
     "runtime": {
       "start_datetime": "2026-01-01T00:00:00+00:00",
       "timezone": "UTC"
     },
-    "sidecar_sha256": "f0afa455bd6d5b0ab1d65bed443d3a950ba7ff273e16efe4c6595437bad8ebf8",
-    "slice_at": 157680000000000000
+    "sidecar_sha256": "e356db3e81e84fae931918ea98599ef93aa2cf33df5b8b4925fc9d11114f7563",
+    "slice_at": 157766399999999999
   },
   "forge_version": "0.0.1",
   "format": "duckdb",
   "incremental": null,
-  "manifest_format_version": 5,
+  "manifest_format_version": 7,
   "mode": "dimensional",
-  "scenario_description": "A B2B SaaS vendor over five years, emitted as billing inputs rather than invoices: companies sign up on a plan tier and provision a hub of seats, their users cycle weekly between using the product and sitting idle, and a repeating renewal review renegotiates the account's seat price, usage discount, committed spend and allowance — or ends it — while a follow-up review sometimes issues a credit. The rate card (plan terms, graduated per-SKU tiers, flat add-ons) and the dated free-usage promotions are data the invoice query joins to; no billed amount is ever stored.",
+  "scenario_description": "A business software vendor over five years, as the data a billing run starts from: the companies that subscribe and their commercial terms, the people who hold seats, their product usage, the rate card (plan terms, price bands per product line, flat-fee add-ons), free-usage promotions and credits. No billed amount is stored; invoices are worked out from these tables.",
   "scenario_name": "SaaS Billing",
   "tables": [
     {
       "calendar": null,
       "columns": [
         {
-          "description": "Unique company identifier (CMP-#####).",
+          "description": "The company's id (CMP-#####); join target of dim_account.company_id, fact_credit.company_id and fact_company_status_history.company_id.",
           "enum_options": null,
           "name": "company_id",
           "references": null,
@@ -1876,15 +2029,32 @@
           "unit": null
         },
         {
-          "description": "CRM lifecycle status: onboarding / active / churned. Renewal reviews do not change it; they are on fact_lifecycle_interval.",
-          "enum_options": null,
+          "description": "The stage the company's account is in. Its history shows when each stage began.",
+          "enum_options": [
+            {
+              "description": "The account is being set up and the subscription is not live yet.",
+              "value": "onboarding"
+            },
+            {
+              "description": "The subscription is live.",
+              "value": "active"
+            },
+            {
+              "description": "The company has cancelled; the subscription runs to the end of the month it cancelled in.",
+              "value": "cancelling"
+            },
+            {
+              "description": "The subscription has ended and every seat is closed.",
+              "value": "cancelled"
+            }
+          ],
           "name": "status",
           "references": null,
           "type": "VARCHAR",
           "unit": null
         },
         {
-          "description": "When the company signed up.",
+          "description": "Time the company signed up.",
           "enum_options": null,
           "name": "created_at",
           "references": null,
@@ -1892,50 +2062,71 @@
           "unit": null
         },
         {
-          "description": "dim_date.date_key of the day the company signed up.",
+          "description": "dim_date.date_key of the sign-up day.",
           "enum_options": null,
           "name": "created_date_key",
-          "references": "dim_date",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
           "type": "INTEGER",
           "unit": null
         },
         {
-          "description": "Date this version of the row took effect.",
+          "description": "Time this status became current. A company can change status twice in one day.",
           "enum_options": null,
           "name": "valid_from",
           "references": null,
-          "type": "DATE",
+          "type": "TIMESTAMP",
           "unit": null
         },
         {
-          "description": "dim_date.date_key of the day this version took effect.",
+          "description": "dim_date.date_key of the day of valid_from.",
           "enum_options": null,
           "name": "valid_from_date_key",
-          "references": "dim_date",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
           "type": "INTEGER",
           "unit": null
         },
         {
-          "description": "Date this version was superseded; NULL on the current version.",
+          "description": "Time this status stopped being current; NULL on the current one.",
           "enum_options": null,
           "name": "valid_to",
           "references": null,
-          "type": "DATE",
+          "type": "TIMESTAMP",
           "unit": null
         },
         {
-          "description": "dim_date.date_key of the day this version was superseded; NULL on the current version.",
+          "description": "dim_date.date_key of valid_to; NULL on the current version.",
           "enum_options": null,
           "name": "valid_to_date_key",
-          "references": "dim_date",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
           "type": "INTEGER",
           "unit": null
         }
       ],
-      "description": "One row per subscribing company, the account holder whose lifecycle runs from onboarding through repeated renewal reviews to churn.",
+      "description": "One version of one subscribing company's subscription status (onboarding, active, cancelling, cancelled). A company that cancels is cancelling until the end of that month, its seats still billed, and cancelled from 00:00 on the 1st. Renewal reviews never change it.",
       "name": "dim_company",
       "primary_key": null,
-      "row_count": 1368,
+      "row_count": 1624,
       "supplement": null,
       "unique": null
     },
@@ -1943,7 +2134,7 @@
       "calendar": null,
       "columns": [
         {
-          "description": "Unique account identifier (ACC-#####).",
+          "description": "The company's id (CMP-#####) as the account key; join target of dim_user.account_id, dim_account_terms.account_id, fact_account_engagement.account_id and custom_tier.account_id.",
           "enum_options": null,
           "name": "account_id",
           "references": null,
@@ -1951,15 +2142,22 @@
           "unit": null
         },
         {
-          "description": "dim_company.company_id of the CRM company this account belongs to.",
+          "description": "The company itself: the same CMP-##### id as account_id; join to dim_company.company_id and fact_credit.company_id.",
           "enum_options": null,
           "name": "company_id",
-          "references": "dim_company",
+          "references": [
+            {
+              "column": "company_id",
+              "partial": false,
+              "table": "dim_company",
+              "when": null
+            }
+          ],
           "type": "VARCHAR",
           "unit": null
         },
         {
-          "description": "Account display name.",
+          "description": "Company account's display name.",
           "enum_options": null,
           "name": "name",
           "references": null,
@@ -1983,7 +2181,7 @@
           "unit": null
         },
         {
-          "description": "Headcount band of the customer organisation (employees, not seats); it is independent of how many seats the account holds.",
+          "description": "Headcount band of the customer (employees, not seats).",
           "enum_options": null,
           "name": "size_band",
           "references": null,
@@ -2039,7 +2237,7 @@
           "unit": null
         },
         {
-          "description": "Plan tier: starter / professional / enterprise; joins to dim_plan_terms.tier.",
+          "description": "Plan tier (starter, professional, enterprise); joins dim_plan_terms.plan.",
           "enum_options": [
             {
               "description": null,
@@ -2060,7 +2258,7 @@
           "unit": null
         },
         {
-          "description": "'yes' when the account subscribes to the flat-billed sso SKU, else 'no'.",
+          "description": "Whether the company subscribes to the SSO add-on (SKU-005), yes or no.",
           "enum_options": [
             {
               "description": null,
@@ -2071,13 +2269,13 @@
               "value": "yes"
             }
           ],
-          "name": "addon_sso",
+          "name": "has_sso_addon",
           "references": null,
           "type": "VARCHAR",
           "unit": null
         },
         {
-          "description": "'yes' when the account subscribes to the flat-billed premium_support SKU, else 'no'.",
+          "description": "Whether the company subscribes to the Premium Support add-on (SKU-006), yes or no.",
           "enum_options": [
             {
               "description": null,
@@ -2088,13 +2286,13 @@
               "value": "yes"
             }
           ],
-          "name": "addon_support",
+          "name": "has_premium_support_addon",
           "references": null,
           "type": "VARCHAR",
           "unit": null
         },
         {
-          "description": "When the account was provisioned; the free trial runs from here for dim_plan_terms.trial_days.",
+          "description": "Time the company signed up (the start of its free trial).",
           "enum_options": null,
           "name": "created_at",
           "references": null,
@@ -2102,18 +2300,25 @@
           "unit": null
         },
         {
-          "description": "dim_date.date_key of the day the account was provisioned; its month is the account's first billing month.",
+          "description": "dim_date.date_key of the sign-up day.",
           "enum_options": null,
           "name": "created_date_key",
-          "references": "dim_date",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
           "type": "INTEGER",
           "unit": null
         }
       ],
-      "description": "One row per account, the billing tenant a company provisions — its plan, identity, firmographics, headquarters and billing contact, flat add-ons, and the company it belongs to. The tracked commercial terms live on dim_account_terms.",
+      "description": "One subscribing company as a commercial account: the plan tier, add-on subscriptions and customer profile picked at sign-up.",
       "name": "dim_account",
       "primary_key": null,
-      "row_count": 541,
+      "row_count": 533,
       "supplement": null,
       "unique": null
     },
@@ -2121,7 +2326,7 @@
       "calendar": null,
       "columns": [
         {
-          "description": "dim_account.account_id of the account these terms belong to.",
+          "description": "The company's id (CMP-#####); join to dim_account.account_id.",
           "enum_options": null,
           "name": "account_id",
           "references": null,
@@ -2129,7 +2334,7 @@
           "unit": null
         },
         {
-          "description": "Per-seat price at creation, with an SCD-2 trail of the ~10% uplift each renewal renegotiation redraws.",
+          "description": "Price the company pays per seat per month. A renewal review can change it, and its history keeps every price.",
           "enum_options": null,
           "name": "seat_price",
           "references": null,
@@ -2137,7 +2342,7 @@
           "unit": null
         },
         {
-          "description": "Percent of list this account pays for rated usage; 100 until an enterprise renewal negotiates it down.",
+          "description": "Percent of the list rate this company pays for usage; 100 until an enterprise renewal negotiates a discount.",
           "enum_options": null,
           "name": "pct_of_list_rate",
           "references": null,
@@ -2145,23 +2350,23 @@
           "unit": null
         },
         {
-          "description": "Usage spend (USD) the account committed to for the review term that opened with this version; 0 means no commitment. Consecutive versions whose term_commit changed bound one term.",
+          "description": "Usage spend committed for the current term (USD); 0 means no commitment. A term starts where this value changes.",
           "enum_options": null,
-          "name": "term_commit",
+          "name": "committed_spend_usd",
           "references": null,
           "type": "BIGINT",
           "unit": "USD"
         },
         {
-          "description": "Negotiated included Core units per seat per month; NULL until an enterprise review sets it. Overrides dim_plan_terms.included_units_per_seat when present.",
+          "description": "Negotiated included Core units per seat per month; NULL until an enterprise review sets it, and overrides dim_plan_terms.included_units_per_seat when present.",
           "enum_options": null,
-          "name": "allowance_override",
+          "name": "included_units_per_seat_override",
           "references": null,
           "type": "BIGINT",
           "unit": null
         },
         {
-          "description": "Instant this version of the row took effect.",
+          "description": "Time these terms took effect.",
           "enum_options": null,
           "name": "valid_from",
           "references": null,
@@ -2169,15 +2374,22 @@
           "unit": null
         },
         {
-          "description": "dim_date.date_key of the day this version took effect.",
+          "description": "dim_date.date_key of the day these terms took effect.",
           "enum_options": null,
           "name": "valid_from_date_key",
-          "references": "dim_date",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
           "type": "INTEGER",
           "unit": null
         },
         {
-          "description": "Instant this version was superseded; NULL on the current version.",
+          "description": "Time these terms were superseded; NULL on the current terms.",
           "enum_options": null,
           "name": "valid_to",
           "references": null,
@@ -2185,18 +2397,25 @@
           "unit": null
         },
         {
-          "description": "dim_date.date_key of the day this version was superseded; NULL on the current version.",
+          "description": "dim_date.date_key of valid_to; NULL on the current terms.",
           "enum_options": null,
           "name": "valid_to_date_key",
-          "references": "dim_date",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
           "type": "INTEGER",
           "unit": null
         }
       ],
-      "description": "One row per version of an account's commercial terms — seat price, negotiated usage discount, committed spend, and allowance override — bounded by the interval each version was current for. Each version is an amendment made at a renewal review.",
+      "description": "One version of one company's negotiated terms: seat price, usage discount, committed spend and allowance. A version starts where any of the four changes.",
       "name": "dim_account_terms",
       "primary_key": null,
-      "row_count": 13591,
+      "row_count": 3094,
       "supplement": null,
       "unique": null
     },
@@ -2204,7 +2423,7 @@
       "calendar": null,
       "columns": [
         {
-          "description": "Unique plan-terms identifier (PLN-##).",
+          "description": "The record's own reference code.",
           "enum_options": null,
           "name": "plan_terms_id",
           "references": null,
@@ -2212,15 +2431,28 @@
           "unit": null
         },
         {
-          "description": "The plan tier this row governs; joins to dim_account.plan.",
-          "enum_options": null,
-          "name": "tier",
+          "description": "Plan tier (starter, professional, enterprise); dim_account.plan joins it.",
+          "enum_options": [
+            {
+              "description": null,
+              "value": "starter"
+            },
+            {
+              "description": null,
+              "value": "professional"
+            },
+            {
+              "description": null,
+              "value": "enterprise"
+            }
+          ],
+          "name": "plan",
           "references": null,
           "type": "VARCHAR",
           "unit": null
         },
         {
-          "description": "Published per-seat monthly price for the tier, before any account's negotiated seat_price.",
+          "description": "Published monthly price per seat on this plan, before any price agreed with a company.",
           "enum_options": null,
           "name": "list_seat_price",
           "references": null,
@@ -2228,7 +2460,7 @@
           "unit": "USD"
         },
         {
-          "description": "Core usage units included per billable seat per month; only volume above seats x this allowance is rated.",
+          "description": "Core usage units included per billable seat per month; only usage above seats x this allowance is charged.",
           "enum_options": null,
           "name": "included_units_per_seat",
           "references": null,
@@ -2236,7 +2468,7 @@
           "unit": null
         },
         {
-          "description": "Days after hub provisioning during which no usage on the account is rated.",
+          "description": "Number of days after the company signs up in which its usage is not charged.",
           "enum_options": null,
           "name": "trial_days",
           "references": null,
@@ -2244,7 +2476,7 @@
           "unit": "days"
         },
         {
-          "description": "How long an issued credit can be applied before it expires unused.",
+          "description": "How long a credit can be used after it is issued; after that it expires.",
           "enum_options": null,
           "name": "credit_validity_days",
           "references": null,
@@ -2252,7 +2484,7 @@
           "unit": "days"
         }
       ],
-      "description": "One row per plan tier's published commercial terms — list seat price, included Core units per seat per month, free-trial length, and credit validity. Joined from dim_account.plan.",
+      "description": "The published terms of one plan tier: list seat price, monthly usage allowance per seat, free-trial length and credit validity.",
       "name": "dim_plan_terms",
       "primary_key": null,
       "row_count": 3,
@@ -2263,7 +2495,7 @@
       "calendar": null,
       "columns": [
         {
-          "description": "Unique SKU identifier (SKU-###).",
+          "description": "The SKU's id (SKU-###); join target of every sku_id column.",
           "enum_options": null,
           "name": "sku_id",
           "references": null,
@@ -2271,7 +2503,7 @@
           "unit": null
         },
         {
-          "description": "SKU display name.",
+          "description": "Product line's display name.",
           "enum_options": null,
           "name": "name",
           "references": null,
@@ -2279,15 +2511,24 @@
           "unit": null
         },
         {
-          "description": "How the SKU is charged — metered (rated per unit of usage volume through rate_tier) or flat (a fixed monthly fee, never selected by a usage session).",
-          "enum_options": null,
+          "description": "How the product line is charged.",
+          "enum_options": [
+            {
+              "description": "Per unit of usage, at the price of each usage band.",
+              "value": "metered"
+            },
+            {
+              "description": "A fixed monthly fee.",
+              "value": "flat"
+            }
+          ],
           "name": "billing_model",
           "references": null,
           "type": "VARCHAR",
           "unit": null
         },
         {
-          "description": "List price per unit of usage volume; the rate a metered SKU is billed at when it has no ladder rows (Workflow), and the base a custom_tier pct_of_list applies to.",
+          "description": "List price per unit of usage volume; the rate a metered SKU with no dim_rate_tier rows is billed at, and the base a custom_tier pct_of_list applies to.",
           "enum_options": null,
           "name": "standard_rate",
           "references": null,
@@ -2295,7 +2536,7 @@
           "unit": null
         },
         {
-          "description": "Monthly fee for a flat-billed SKU; absent on metered SKUs, where the charge comes from rate_tier instead.",
+          "description": "Monthly fee of a flat-fee product line; empty for a metered one.",
           "enum_options": null,
           "name": "flat_fee",
           "references": null,
@@ -2303,7 +2544,7 @@
           "unit": "USD"
         },
         {
-          "description": "When the SKU entered the catalogue; Workflow launched mid-run and has no usage before this.",
+          "description": "Time the SKU entered the catalogue.",
           "enum_options": null,
           "name": "launched_at",
           "references": null,
@@ -2311,15 +2552,22 @@
           "unit": null
         },
         {
-          "description": "dim_date.date_key of the day the SKU entered the catalogue.",
+          "description": "dim_date.date_key of the launch day.",
           "enum_options": null,
           "name": "launched_date_key",
-          "references": "dim_date",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
           "type": "INTEGER",
           "unit": null
         }
       ],
-      "description": "One row per product line in the catalogue — metered SKUs rated per unit of usage volume through the rate ladder, flat SKUs billed a fixed monthly fee.",
+      "description": "One product line: how it is billed (metered or flat), its list rate per unit of usage and, when flat, its monthly fee.",
       "name": "dim_sku",
       "primary_key": null,
       "row_count": 7,
@@ -2330,7 +2578,7 @@
       "calendar": null,
       "columns": [
         {
-          "description": "Unique band identifier (RT-###).",
+          "description": "The record's own reference code.",
           "enum_options": null,
           "name": "rate_tier_id",
           "references": null,
@@ -2338,15 +2586,22 @@
           "unit": null
         },
         {
-          "description": "dim_sku.sku_id of the SKU this band prices.",
+          "description": "The SKU this band prices; join to dim_sku.sku_id.",
           "enum_options": null,
           "name": "sku_id",
-          "references": "dim_sku",
+          "references": [
+            {
+              "column": "sku_id",
+              "partial": false,
+              "table": "dim_sku",
+              "when": null
+            }
+          ],
           "type": "VARCHAR",
           "unit": null
         },
         {
-          "description": "Position of the band within its SKU's ladder, from 1 upward.",
+          "description": "Position of the band among its product line's bands, from 1 upward.",
           "enum_options": null,
           "name": "ordinal",
           "references": null,
@@ -2354,7 +2609,7 @@
           "unit": null
         },
         {
-          "description": "Inclusive lower bound of cumulative period volume this band applies to.",
+          "description": "Usage in the billing period above which this band applies; the first band starts at 0 and includes it. It equals the to_units of the band below.",
           "enum_options": null,
           "name": "from_units",
           "references": null,
@@ -2362,7 +2617,7 @@
           "unit": null
         },
         {
-          "description": "Inclusive upper bound of the band; NULL on the open-ended top band.",
+          "description": "Usage in the billing period up to which this band applies, this number included; empty for the top band.",
           "enum_options": null,
           "name": "to_units",
           "references": null,
@@ -2370,7 +2625,7 @@
           "unit": null
         },
         {
-          "description": "Price per unit (USD) inside this band, before the account's negotiated pct_of_list_rate.",
+          "description": "Price per unit of usage inside this band, before the discount in the company's pct_of_list_rate.",
           "enum_options": null,
           "name": "rate",
           "references": null,
@@ -2378,7 +2633,7 @@
           "unit": "USD"
         },
         {
-          "description": "Instant this band came into force.",
+          "description": "Time this band took effect.",
           "enum_options": null,
           "name": "effective_from",
           "references": null,
@@ -2386,15 +2641,22 @@
           "unit": null
         },
         {
-          "description": "dim_date.date_key of the day this band came into force.",
+          "description": "dim_date.date_key of effective_from.",
           "enum_options": null,
           "name": "effective_from_date_key",
-          "references": "dim_date",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
           "type": "INTEGER",
           "unit": null
         },
         {
-          "description": "Instant this band was withdrawn; NULL while still in force.",
+          "description": "Time this band was retired; NULL while it is in force.",
           "enum_options": null,
           "name": "effective_to",
           "references": null,
@@ -2402,15 +2664,22 @@
           "unit": null
         },
         {
-          "description": "dim_date.date_key of the day this band was withdrawn; NULL while still in force.",
+          "description": "dim_date.date_key of effective_to; NULL while in force.",
           "enum_options": null,
           "name": "effective_to_date_key",
-          "references": "dim_date",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
           "type": "INTEGER",
           "unit": null
         }
       ],
-      "description": "One row per band of a metered SKU's graduated price ladder — cumulative monthly volume bounds and the per-unit rate inside the band. A repriced band is a new row with its own effective window, never an edit of the old one.",
+      "description": "One band of a metered SKU's graduated price ladder: cumulative monthly volume bounds and the per-unit rate inside them. A repriced band is a new row with its own effective window, never an edit of the old one.",
       "name": "dim_rate_tier",
       "primary_key": null,
       "row_count": 10,
@@ -2421,7 +2690,7 @@
       "calendar": null,
       "columns": [
         {
-          "description": "Unique promotion identifier (PRM-###).",
+          "description": "The record's own reference code.",
           "enum_options": null,
           "name": "promotion_id",
           "references": null,
@@ -2429,15 +2698,22 @@
           "unit": null
         },
         {
-          "description": "dim_sku.sku_id of the SKU whose usage the promotion waives.",
+          "description": "The SKU whose usage the campaign waives; join to dim_sku.sku_id.",
           "enum_options": null,
           "name": "sku_id",
-          "references": "dim_sku",
+          "references": [
+            {
+              "column": "sku_id",
+              "partial": false,
+              "table": "dim_sku",
+              "when": null
+            }
+          ],
           "type": "VARCHAR",
           "unit": null
         },
         {
-          "description": "Promotion display name.",
+          "description": "Promotion campaign's display name.",
           "enum_options": null,
           "name": "name",
           "references": null,
@@ -2445,15 +2721,15 @@
           "unit": null
         },
         {
-          "description": "What the promotion grants; free_usage waives rating on the SKU between the record's creation and deactivation times.",
+          "description": "What the promotion gives; free_usage means usage of the product line is not charged while it runs.",
           "enum_options": null,
-          "name": "kind",
+          "name": "promotion_type",
           "references": null,
           "type": "VARCHAR",
           "unit": null
         },
         {
-          "description": "Instant the promotion became active.",
+          "description": "Time the campaign started.",
           "enum_options": null,
           "name": "starts_at",
           "references": null,
@@ -2461,15 +2737,22 @@
           "unit": null
         },
         {
-          "description": "dim_date.date_key of the day the promotion became active.",
+          "description": "dim_date.date_key of starts_at.",
           "enum_options": null,
           "name": "starts_date_key",
-          "references": "dim_date",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
           "type": "INTEGER",
           "unit": null
         },
         {
-          "description": "Instant the promotion ended; NULL if still active at the end of the extract.",
+          "description": "Time the campaign ended (exclusive).",
           "enum_options": null,
           "name": "ends_at",
           "references": null,
@@ -2477,15 +2760,22 @@
           "unit": null
         },
         {
-          "description": "dim_date.date_key of the day the promotion ended; NULL if still active at the end of the extract.",
+          "description": "dim_date.date_key of ends_at.",
           "enum_options": null,
           "name": "ends_date_key",
-          "references": "dim_date",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
           "type": "INTEGER",
           "unit": null
         }
       ],
-      "description": "One row per dated campaign that waives rating on one SKU while active — the billing-side record of each spring push.",
+      "description": "One dated campaign that waives rating on one SKU while it runs.",
       "name": "dim_promotion",
       "primary_key": null,
       "row_count": 5,
@@ -2496,7 +2786,7 @@
       "calendar": null,
       "columns": [
         {
-          "description": "Unique credit identifier (CRD-#####).",
+          "description": "The record's own reference code.",
           "enum_options": null,
           "name": "credit_id",
           "references": null,
@@ -2504,15 +2794,22 @@
           "unit": null
         },
         {
-          "description": "dim_company.company_id of the company the credit was issued to; reach its account through dim_account.company_id.",
+          "description": "The company whose review issued the credit (CMP-#####); join to dim_company.company_id or dim_account.company_id.",
           "enum_options": null,
           "name": "company_id",
-          "references": "dim_company",
+          "references": [
+            {
+              "column": "company_id",
+              "partial": false,
+              "table": "dim_company",
+              "when": null
+            }
+          ],
           "type": "VARCHAR",
           "unit": null
         },
         {
-          "description": "Face value of the credit (USD) at issue.",
+          "description": "Amount of the credit when it was issued. How much of it each invoice uses, and what is left, is worked out from the invoices.",
           "enum_options": null,
           "name": "amount",
           "references": null,
@@ -2520,7 +2817,7 @@
           "unit": "USD"
         },
         {
-          "description": "Why the credit was issued — goodwill, sla_breach, or billing_error.",
+          "description": "Why the credit was given: goodwill, sla_breach or billing_error.",
           "enum_options": [
             {
               "description": null,
@@ -2541,7 +2838,7 @@
           "unit": null
         },
         {
-          "description": "When the credit was issued; it expires issued_at + dim_plan_terms.credit_validity_days later.",
+          "description": "Time the credit was issued.",
           "enum_options": null,
           "name": "issued_at",
           "references": null,
@@ -2549,18 +2846,25 @@
           "unit": null
         },
         {
-          "description": "dim_date.date_key of the issue day; the credit enters the ledger in that month.",
+          "description": "dim_date.date_key of issued_at.",
           "enum_options": null,
           "name": "issued_date_key",
-          "references": "dim_date",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
           "type": "INTEGER",
           "unit": null
         }
       ],
-      "description": "One row per one-time credit issued to a company after a renewal review — face value and reason. Whether and when it is consumed against invoices is derived by the billing query, never stored.",
+      "description": "One credit issued to a company after a renewal review: its face value and reason. How much each invoice consumes is the billing query's job.",
       "name": "fact_credit",
       "primary_key": null,
-      "row_count": 447,
+      "row_count": 370,
       "supplement": null,
       "unique": null
     },
@@ -2568,7 +2872,7 @@
       "calendar": null,
       "columns": [
         {
-          "description": "Unique user identifier (USR-######).",
+          "description": "The user's id (USR-######); join target of dim_user_status.user_id, fact_usage_event.user_id and fact_user_status_history.user_id.",
           "enum_options": null,
           "name": "user_id",
           "references": null,
@@ -2576,10 +2880,17 @@
           "unit": null
         },
         {
-          "description": "dim_account.account_id of the account this user's seat belongs to.",
+          "description": "The company (CMP-#####) this seat belongs to; join to dim_account.account_id.",
           "enum_options": null,
           "name": "account_id",
-          "references": "dim_account",
+          "references": [
+            {
+              "column": "account_id",
+              "partial": false,
+              "table": "dim_account",
+              "when": null
+            }
+          ],
           "type": "VARCHAR",
           "unit": null
         },
@@ -2600,7 +2911,7 @@
           "unit": null
         },
         {
-          "description": "User's work email address on their company's domain, following the company's email convention.",
+          "description": "User's work email address on their company's domain, following the company's email convention. No two users share an address.",
           "enum_options": null,
           "name": "email",
           "references": null,
@@ -2624,7 +2935,7 @@
           "unit": null
         },
         {
-          "description": "When the user's seat was created.",
+          "description": "Time the seat was created.",
           "enum_options": null,
           "name": "created_at",
           "references": null,
@@ -2632,18 +2943,25 @@
           "unit": null
         },
         {
-          "description": "dim_date.date_key of the day the user's seat was created.",
+          "description": "dim_date.date_key of the seat's creation day.",
           "enum_options": null,
           "name": "created_date_key",
-          "references": "dim_date",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
           "type": "INTEGER",
           "unit": null
         }
       ],
-      "description": "One row per seat holder, an individual working inside a subscribing company's account.",
+      "description": "One seat holder working inside a subscribing company.",
       "name": "dim_user",
       "primary_key": null,
-      "row_count": 9858,
+      "row_count": 10281,
       "supplement": null,
       "unique": null
     },
@@ -2651,7 +2969,7 @@
       "calendar": null,
       "columns": [
         {
-          "description": "Unique user identifier (USR-######).",
+          "description": "The user's id (USR-######); join to dim_user.user_id.",
           "enum_options": null,
           "name": "user_id",
           "references": null,
@@ -2659,50 +2977,77 @@
           "unit": null
         },
         {
-          "description": "Seat lifecycle status: provisioned / active / using / offboarded.",
-          "enum_options": null,
+          "description": "The stage the user is in. Its history shows when each stage began.",
+          "enum_options": [
+            {
+              "description": "The seat has been created but is not in use yet.",
+              "value": "provisioned"
+            },
+            {
+              "description": "The seat is live.",
+              "value": "active"
+            },
+            {
+              "description": "The seat is closed and the user has left the product. Every seat of a company closes at the instant its subscription ends.",
+              "value": "offboarded"
+            }
+          ],
           "name": "status",
           "references": null,
           "type": "VARCHAR",
           "unit": null
         },
         {
-          "description": "Date this version of the row took effect.",
+          "description": "Time this status became current. A seat can change status twice in one day.",
           "enum_options": null,
           "name": "valid_from",
           "references": null,
-          "type": "DATE",
+          "type": "TIMESTAMP",
           "unit": null
         },
         {
-          "description": "dim_date.date_key of the day this version took effect.",
+          "description": "dim_date.date_key of the day of valid_from.",
           "enum_options": null,
           "name": "valid_from_date_key",
-          "references": "dim_date",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
           "type": "INTEGER",
           "unit": null
         },
         {
-          "description": "Date this version was superseded; NULL on the current version.",
+          "description": "Time this status stopped being current; NULL on the current one.",
           "enum_options": null,
           "name": "valid_to",
           "references": null,
-          "type": "DATE",
+          "type": "TIMESTAMP",
           "unit": null
         },
         {
-          "description": "dim_date.date_key of the day this version was superseded; NULL on the current version.",
+          "description": "dim_date.date_key of valid_to; NULL on the current version.",
           "enum_options": null,
           "name": "valid_to_date_key",
-          "references": "dim_date",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
           "type": "INTEGER",
           "unit": null
         }
       ],
-      "description": "One row per seat's status interval, tracking a user's lifecycle from provisioned through active/using to offboarded; billable seat-days are the active/using intervals.",
+      "description": "One version of one seat's status (provisioned, active, offboarded); a seat in a usage session stays active, and so does every active seat of a cancelling company until the instant the company is cancelled, when it is offboarded.",
       "name": "dim_user_status",
       "primary_key": null,
-      "row_count": 24599,
+      "row_count": 24351,
       "supplement": null,
       "unique": null
     },
@@ -2710,7 +3055,7 @@
       "calendar": null,
       "columns": [
         {
-          "description": "Sequential event id (0-based), ascending in event order.",
+          "description": "The session's id (dense, in creation order).",
           "enum_options": null,
           "name": "usage_event_id",
           "references": null,
@@ -2718,7 +3063,7 @@
           "unit": null
         },
         {
-          "description": "When the usage session occurred.",
+          "description": "Time the session was recorded.",
           "enum_options": null,
           "name": "occurred_at",
           "references": null,
@@ -2726,31 +3071,52 @@
           "unit": null
         },
         {
-          "description": "dim_date.date_key of the session's day; usage is billed in that month.",
+          "description": "dim_date.date_key of occurred_at.",
           "enum_options": null,
           "name": "occurred_date_key",
-          "references": "dim_date",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
           "type": "INTEGER",
           "unit": null
         },
         {
-          "description": "dim_user.user_id of the user who ran the session.",
+          "description": "The seat holder who ran the session; join to dim_user.user_id.",
           "enum_options": null,
           "name": "user_id",
-          "references": "dim_user",
+          "references": [
+            {
+              "column": "user_id",
+              "partial": false,
+              "table": "dim_user",
+              "when": null
+            }
+          ],
           "type": "VARCHAR",
           "unit": null
         },
         {
-          "description": "dim_sku.sku_id of the product line the session was recorded against.",
+          "description": "The SKU the session used; join to dim_sku.sku_id.",
           "enum_options": null,
           "name": "sku_id",
-          "references": "dim_sku",
+          "references": [
+            {
+              "column": "sku_id",
+              "partial": false,
+              "table": "dim_sku",
+              "when": null
+            }
+          ],
           "type": "VARCHAR",
           "unit": null
         },
         {
-          "description": "JSON detail of the usage session; its `volume` leaf is the metered quantity in the SKU's units, rounded to 2dp.",
+          "description": "The session's JSON payload; the metered quantity is its `volume` key (json_extract(context, '$.volume')).",
           "enum_options": null,
           "name": "context",
           "references": null,
@@ -2758,10 +3124,10 @@
           "unit": null
         }
       ],
-      "description": "One row per product usage session — the volume a seat holder ran, attributed to the SKU the session bound.",
+      "description": "One product usage session: the volume a seat holder ran, attributed to the SKU the session bound.",
       "name": "fact_usage_event",
       "primary_key": null,
-      "row_count": 588840,
+      "row_count": 432720,
       "supplement": null,
       "unique": null
     },
@@ -2769,48 +3135,22 @@
       "calendar": null,
       "columns": [
         {
-          "description": "Id of the lifecycle this interval belongs to; rows sharing an id form one company or user lifecycle timeline.",
-          "enum_options": null,
-          "name": "lifecycle_id",
-          "references": null,
-          "type": "VARCHAR",
-          "unit": null
-        },
-        {
-          "description": "Which lifecycle this is: company_lifecycle or user_lifecycle.",
-          "enum_options": [
-            {
-              "description": "The account lifecycle — a company onboards onto a freshly provisioned hub, then enters a repeating renewal review that each quarter either renegotiates its commercial terms or ends the subscription, marking the hub so its seats offboard in turn.",
-              "value": "company_lifecycle"
-            },
-            {
-              "description": "The seat lifecycle — a user is provisioned against its company's hub, then cycles week by week between using the product and letting the cycle pass, until the account churns and the seat is given up.",
-              "value": "user_lifecycle"
-            }
-          ],
-          "name": "lifecycle_type",
-          "references": null,
-          "type": "VARCHAR",
-          "unit": null
-        },
-        {
-          "description": "dim_company.company_id for company_lifecycle rows; NULL on user_lifecycle rows.",
+          "description": "The company; join to dim_company.company_id.",
           "enum_options": null,
           "name": "company_id",
-          "references": "dim_company",
+          "references": [
+            {
+              "column": "company_id",
+              "partial": false,
+              "table": "dim_company",
+              "when": null
+            }
+          ],
           "type": "VARCHAR",
           "unit": null
         },
         {
-          "description": "dim_user.user_id for user_lifecycle rows; NULL on company_lifecycle rows.",
-          "enum_options": null,
-          "name": "user_id",
-          "references": "dim_user",
-          "type": "VARCHAR",
-          "unit": null
-        },
-        {
-          "description": "Lifecycle state occupied during this interval.",
+          "description": "The value that took effect.",
           "enum_options": null,
           "name": "state",
           "references": null,
@@ -2818,7 +3158,7 @@
           "unit": null
         },
         {
-          "description": "When the lifecycle entered this state.",
+          "description": "Time the company entered the state.",
           "enum_options": null,
           "name": "started_at",
           "references": null,
@@ -2826,7 +3166,7 @@
           "unit": null
         },
         {
-          "description": "When the lifecycle left this state; NULL if it was still in this state at the end of the extract.",
+          "description": "Time the company left the state; NULL on an interval still open at the extract's end.",
           "enum_options": null,
           "name": "ended_at",
           "references": null,
@@ -2834,26 +3174,185 @@
           "unit": null
         },
         {
-          "description": "dim_date.date_key of the day the state was entered.",
+          "description": "dim_date.date_key of started_at.",
           "enum_options": null,
           "name": "started_date_key",
-          "references": "dim_date",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
           "type": "INTEGER",
           "unit": null
         },
         {
-          "description": "dim_date.date_key of the day the state was left; NULL while still occupied.",
+          "description": "dim_date.date_key of ended_at; NULL like ended_at.",
           "enum_options": null,
           "name": "ended_date_key",
-          "references": "dim_date",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
           "type": "INTEGER",
           "unit": null
         }
       ],
-      "description": "One row per state interval occupied by a company or user lifecycle.",
-      "name": "fact_lifecycle_interval",
+      "description": "One interval a company spent in one state of its account: onboarding, active, reviewed (a renewal review), credit_issued, cancelling (to the end of the month it cancels in), cancelled.",
+      "name": "fact_company_status_history",
       "primary_key": null,
-      "row_count": 1210022,
+      "row_count": 7366,
+      "supplement": null,
+      "unique": null
+    },
+    {
+      "calendar": null,
+      "columns": [
+        {
+          "description": "The seat holder; join to dim_user.user_id.",
+          "enum_options": null,
+          "name": "user_id",
+          "references": [
+            {
+              "column": "user_id",
+              "partial": false,
+              "table": "dim_user",
+              "when": null
+            }
+          ],
+          "type": "VARCHAR",
+          "unit": null
+        },
+        {
+          "description": "The value that took effect.",
+          "enum_options": null,
+          "name": "state",
+          "references": null,
+          "type": "VARCHAR",
+          "unit": null
+        },
+        {
+          "description": "Time the seat entered the state.",
+          "enum_options": null,
+          "name": "started_at",
+          "references": null,
+          "type": "TIMESTAMP",
+          "unit": null
+        },
+        {
+          "description": "Time the seat left the state; NULL on an interval still open at the extract's end.",
+          "enum_options": null,
+          "name": "ended_at",
+          "references": null,
+          "type": "TIMESTAMP",
+          "unit": null
+        },
+        {
+          "description": "dim_date.date_key of started_at.",
+          "enum_options": null,
+          "name": "started_date_key",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
+          "type": "INTEGER",
+          "unit": null
+        },
+        {
+          "description": "dim_date.date_key of ended_at; NULL like ended_at.",
+          "enum_options": null,
+          "name": "ended_date_key",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
+          "type": "INTEGER",
+          "unit": null
+        }
+      ],
+      "description": "One interval a seat spent in one state: provisioned, active (idle between sessions), using (inside a session), offboarded (from the instant its company is cancelled).",
+      "name": "fact_user_status_history",
+      "primary_key": null,
+      "row_count": 889741,
+      "supplement": null,
+      "unique": null
+    },
+    {
+      "calendar": null,
+      "columns": [
+        {
+          "description": "The company; join to dim_account.account_id.",
+          "enum_options": null,
+          "name": "account_id",
+          "references": [
+            {
+              "column": "account_id",
+              "partial": false,
+              "table": "dim_account",
+              "when": null
+            }
+          ],
+          "type": "VARCHAR",
+          "unit": null
+        },
+        {
+          "description": "The published score, a DOUBLE (the property's declared type); NULL on the company's first interval, before the first daily roll-up.",
+          "enum_options": null,
+          "name": "engagement_score",
+          "references": null,
+          "type": "DOUBLE",
+          "unit": null
+        },
+        {
+          "description": "Time the roll-up published this score.",
+          "enum_options": null,
+          "name": "score_from",
+          "references": null,
+          "type": "TIMESTAMP",
+          "unit": null
+        },
+        {
+          "description": "Time a different score replaced it; NULL on the company's last score.",
+          "enum_options": null,
+          "name": "score_to",
+          "references": null,
+          "type": "TIMESTAMP",
+          "unit": null
+        },
+        {
+          "description": "dim_date.date_key of score_from.",
+          "enum_options": null,
+          "name": "score_from_date_key",
+          "references": [
+            {
+              "column": "date_key",
+              "partial": false,
+              "table": "dim_date",
+              "when": null
+            }
+          ],
+          "type": "INTEGER",
+          "unit": null
+        }
+      ],
+      "description": "One interval during which a company's daily engagement score (1-100, from its count of actively seated users) held one value.",
+      "name": "fact_account_engagement",
+      "primary_key": null,
+      "row_count": 8948,
       "supplement": null,
       "unique": null
     },
@@ -2968,7 +3467,7 @@
           "unit": null
         }
       ],
-      "description": "A forge-generated calendar over the declared range, one row per day, keyed by `yyyymmdd`.",
+      "description": "A calendar, one row per day, keyed by `yyyymmdd`.",
       "name": "dim_date",
       "primary_key": null,
       "row_count": 2222,
@@ -2979,7 +3478,7 @@
       "calendar": null,
       "columns": [
         {
-          "description": "dim_account.account_id the ladder belongs to (ACC-#####); not checked against the warehouse.",
+          "description": "The company (CMP-#####), written as dim_account.account_id; nothing checks it exists.",
           "enum_options": null,
           "name": "account_id",
           "references": null,
@@ -2987,7 +3486,7 @@
           "unit": null
         },
         {
-          "description": "dim_sku.sku_id the ladder prices (SKU-###); not checked against the warehouse.",
+          "description": "The SKU (SKU-###), written as dim_sku.sku_id.",
           "enum_options": null,
           "name": "sku_id",
           "references": null,
@@ -2995,7 +3494,7 @@
           "unit": null
         },
         {
-          "description": "Position of the band within its ladder, from 1 upward; restarts at 1 in each effective window.",
+          "description": "Band position within this company's ladder for the SKU, restarting at 1 in each window.",
           "enum_options": null,
           "name": "ordinal",
           "references": null,
@@ -3003,7 +3502,7 @@
           "unit": null
         },
         {
-          "description": "Inclusive lower bound of cumulative monthly volume the band applies to.",
+          "description": "Inclusive lower bound of cumulative monthly volume, one more than the band below's to_units. Unlike dim_rate_tier.from_units, which the band starts above.",
           "enum_options": null,
           "name": "from_units",
           "references": null,
@@ -3011,7 +3510,7 @@
           "unit": null
         },
         {
-          "description": "Inclusive upper bound of the band; empty on the open-ended top band.",
+          "description": "Inclusive upper bound; empty on the open-ended top band.",
           "enum_options": null,
           "name": "to_units",
           "references": null,
@@ -3019,7 +3518,7 @@
           "unit": null
         },
         {
-          "description": "Negotiated price per unit (USD) inside the band; empty when the row is priced as pct_of_list instead.",
+          "description": "Per-unit price for the band; empty when the row carries pct_of_list instead.",
           "enum_options": null,
           "name": "rate",
           "references": null,
@@ -3027,7 +3526,7 @@
           "unit": null
         },
         {
-          "description": "Percent of dim_sku.standard_rate charged inside the band, replacing the account's pct_of_list_rate; empty when the row carries a rate.",
+          "description": "Percent of dim_sku.standard_rate charged in the band, replacing the company's pct_of_list_rate; empty when the row carries rate.",
           "enum_options": null,
           "name": "pct_of_list",
           "references": null,
@@ -3035,7 +3534,7 @@
           "unit": null
         },
         {
-          "description": "First day the ladder applies, one of the account's renewal-review dates.",
+          "description": "First day the row is in force (one of the company's renewal-review dates).",
           "enum_options": null,
           "name": "effective_from",
           "references": null,
@@ -3043,7 +3542,7 @@
           "unit": null
         },
         {
-          "description": "Last day the ladder applies (inclusive); empty while still in force.",
+          "description": "Last day the row is in force, inclusive; empty while still in force.",
           "enum_options": null,
           "name": "effective_to",
           "references": null,
@@ -3051,15 +3550,16 @@
           "unit": null
         }
       ],
-      "description": "Negotiated per-account price ladders for the largest enterprise accounts, maintained by account management outside the product. Rows here override dim_rate_tier for that account and SKU while effective; forge carries them verbatim and enforces no reference.",
+      "description": "Negotiated per-company price ladders for the four largest enterprise companies by total usage volume, maintained by account management outside the product. The bands and rates are the author's data, with no reference enforced. Rows override dim_rate_tier for that company and SKU while effective.",
       "name": "custom_tier",
       "primary_key": null,
       "row_count": 28,
       "supplement": {
         "file": "custom_tier.csv",
-        "sha256": "a254631cce32867dad81d0863f00f111dc9e79340823bee659bca18bf9f67981"
+        "sha256": "c54e7db14d016c64676dfa77d4314668179abbb68cba379f1f09d74060f8b49c"
       },
       "unique": null
     }
-  ]
+  ],
+  "title": "B2B software vendor: billing warehouse"
 }

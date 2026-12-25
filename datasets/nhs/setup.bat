@@ -4,9 +4,9 @@ rem Needs: curl, certutil (both ship with Windows 10+).
 setlocal
 cd /d "%~dp0"
 
-set TAG=nhs-v1
+set TAG=nhs-v2
 set ASSET=nhs.duckdb
-set SHA256=244439543ba97c2e435c61648d17217a5df7f02344912e8b780deedcb63274aa
+set SHA256=a891d0056e36a462465012de7febed32279106774d2dbf9e49ef1a18aeb6a17d
 set URL=https://github.com/leogodin217/fabulexa_complex_queries/releases/download/%TAG%/%ASSET%
 set OUT=warehouse.duckdb
 
