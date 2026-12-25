@@ -4,9 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-TAG=saas-billing-v3
+TAG=saas-billing-v4
 ASSET=saas-billing.duckdb
-SHA256=f162d1b44b650d5095d51c7c2406ed104effeb561cd9f8fb08fa7159a1b84d0b
+SHA256=c36d078979219689d59bc78b98987482beea0b098590efc75192fdb2e0d70842
 URL="https://github.com/leogodin217/fabulexa_complex_queries/releases/download/$TAG/$ASSET"
 OUT=warehouse.duckdb
 
