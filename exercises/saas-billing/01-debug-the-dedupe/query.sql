@@ -39,7 +39,7 @@ calendar_day as (
 -- the data so the query never carries a hardcoded end date.
 extract_end as (
     select max(calendar_day.month_start) as last_month
-    from fact_lifecycle_interval as lifecycle
+    from fact_company_status_history as lifecycle
     join calendar_day
         on calendar_day.date_key = lifecycle.started_date_key
 ),
@@ -48,16 +48,17 @@ extract_end as (
 
 -- One row per account with its plan terms and its billing span: from the
 -- month it was provisioned through its cancellation month (the first
--- dim_company version in status 'cancelled'), or the end of the extract if
--- it never cancelled. The outer least() also clips a cancellation recorded
--- after the extract.
+-- dim_company version in status 'cancelling'; the company is 'cancelled'
+-- from 00:00 on the 1st after it), or the end of the extract if it never
+-- cancelled. The outer least() also clips a cancellation recorded after the
+-- extract.
 account as (
     select
         dim_account.account_id,
         dim_account.company_id,
         dim_account.created_at,
-        dim_account.addon_sso,
-        dim_account.addon_support,
+        dim_account.has_sso_addon,
+        dim_account.has_premium_support_addon,
         dim_plan_terms.trial_days,
         dim_plan_terms.included_units_per_seat,
         dim_plan_terms.credit_validity_days,
@@ -68,10 +69,10 @@ account as (
                     select min(cancel_day.month_start)
                     from dim_company
                     join calendar_day as cancel_day
-                        on cancel_day.date = dim_company.valid_from
+                        on cancel_day.date_key = dim_company.valid_from_date_key
                     where
                         dim_company.company_id = dim_account.company_id
-                        and dim_company.status = 'cancelled'
+                        and dim_company.status = 'cancelling'
                 ),
                 extract_end.last_month
             ),
@@ -79,7 +80,7 @@ account as (
         ) as last_month
     from dim_account
     join dim_plan_terms
-        on dim_plan_terms.tier = dim_account.plan
+        on dim_plan_terms.plan = dim_account.plan
     join calendar_day
         on calendar_day.date_key = dim_account.created_date_key
     cross join extract_end
@@ -108,8 +109,8 @@ terms_as_of as materialized (
         billing_month.month_start,
         terms.seat_price,
         terms.pct_of_list_rate,
-        terms.term_commit,
-        terms.allowance_override
+        terms.committed_spend_usd,
+        terms.included_units_per_seat_override
     from billing_month
     join dim_account_terms as terms
         on terms.account_id = billing_month.account_id
@@ -122,11 +123,12 @@ terms_as_of as materialized (
 
 -- ---------------------------------------------------------------- 1-2 seats
 
--- DQ-412: dim_user_status fails the (user_id, valid_from) uniqueness audit —
--- thousands of days carry two versions of the same seat, an upstream
--- double-write. An SCD-2 dimension has one version per key per effective
--- date, so keep the earliest-closing version of each duplicated day and the
--- seat timeline is clean again. Audited green since this went in.
+-- DQ-412: dim_user_status fails the one-version-per-day audit on
+-- (user_id, valid_from_date_key) — thousands of days carry two versions of
+-- the same seat, an upstream double-write. An SCD-2 dimension has one version
+-- per key per effective date, so keep the earliest-closing version of each
+-- duplicated day and the seat timeline is clean again. Audited green since
+-- this went in.
 seat_version as (
     select
         user_id,
@@ -135,18 +137,20 @@ seat_version as (
         valid_to
     from dim_user_status
     qualify row_number() over (
-        partition by user_id, valid_from
+        partition by user_id, valid_from_date_key
         order by valid_to asc nulls last, status
     ) = 1
 ),
 
 -- Prorated seats: for every seat interval in state active that overlaps
--- the month (a seat inside a usage session, or winding down after its
--- company's cancellation, is still active here), the days that fall inside
--- the month, summed and
--- divided by the days in the month. Rounded to 6 decimals — the one
--- intermediate rounding the conventions allow. An account with no live seat
--- this month has no row here; seat_charge fills in the zero.
+-- the month (a seat inside a usage session is still active here, and so is
+-- a cancelling company's seat until the company is cancelled), the days
+-- that fall inside the month, summed and divided by the days in the month.
+-- valid_from and valid_to are times and a seat-day is a calendar day, so
+-- date_diff counts the midnights between them, whatever the hour. Rounded
+-- to 6 decimals — the one intermediate rounding the conventions allow. An
+-- account with no live seat this month has no row here; seat_charge fills
+-- in the zero.
 billable_seats as (
     select
         billing_month.account_id,
@@ -197,8 +201,8 @@ addon_charge as (
         billing_month.account_id,
         billing_month.month_start,
         cast(
-            case when account.addon_sso = 'yes' then sso.flat_fee else 0 end
-            + case when account.addon_support = 'yes' then support.flat_fee else 0 end
+            case when account.has_sso_addon = 'yes' then sso.flat_fee else 0 end
+            + case when account.has_premium_support_addon = 'yes' then support.flat_fee else 0 end
         as decimal(28,14)) as addon_charge
     from billing_month
     join account

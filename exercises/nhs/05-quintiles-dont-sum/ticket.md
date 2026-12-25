@@ -6,11 +6,11 @@
 
 The outpatient DNA family is broken and we cannot see how. Two facts:
 
-1. The clinic system resolved **5,040** outpatient appointments over
-   2023–2025 (4,085 attended + 955 DNA). Summing the pack's five
-   `outpatient_dna_pct_imd_q*` denominators now gives **10,633** — more
+1. The clinic system resolved **5,335** outpatient appointments over
+   2023–2025 (4,323 attended + 1,012 DNA). Summing the pack's five
+   `outpatient_dna_pct_imd_q*` denominators now gives **10,924** — more
    than double, and not *exactly* double either.
-2. The rates themselves moved in every single month, in both directions.
+2. The rates themselves moved in almost every month, in both directions.
    Our deprivation gradient (q1 worst, q5 best) is still visible but the
    levels are wrong.
 

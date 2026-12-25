@@ -14,8 +14,8 @@ to the patient's **current** `dim_patient` version:
 
 `valid_to IS NULL` is the extract's end, not "now" and not "then": it reads
 every patient's **final** status into all of history. A patient who died in
-November 2025 but had three earlier spells now contributes a "death" to each
-of those spells' admission months. 78 real deaths become 119 phantom ones
+July 2025 but had three earlier spells now contributes a "death" to each
+of those spells' admission months. 76 real deaths become 116 phantom ones
 (one per spell of an ever-deceased patient), landing in admission months,
 not death months.
 
@@ -49,7 +49,7 @@ through `spell_attributed`; the buggy version simply stopped using it.)
 
 ## Why it was silent
 
-Same columns, same 2,376 rows, every value plausible — mortality merely ran
+Same columns, same 2,520 rows, every value plausible — mortality merely ran
 ~50% hot and shifted between months. Nothing errors; only the register
 comparison (or a set-diff against a known-good pack) catches it.
 
@@ -59,4 +59,4 @@ comparison (or a set-diff against a known-good pack) catches it.
 scripts/check-pack.sh nhs exercises/nhs/reference/performance_pack.sql exercises/nhs/01-phantom-deaths/query.sql
 ```
 
-46 rows differ before the fix; `EQUAL` after.
+44 rows differ before the fix; `EQUAL` after.

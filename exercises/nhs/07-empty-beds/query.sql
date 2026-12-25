@@ -16,7 +16,7 @@
 -- Output: one row per month x specialty x metric — dense. Every family
 -- produces a row for every grid month and every value of its specialty
 -- domain; a quiet month is numerator 0, denominator 0, value NULL, never a
--- missing row. 36 months x 66 (metric, specialty) pairs = 2,376 rows, and
+-- missing row. 36 months x 70 (metric, specialty) pairs = 2,520 rows, and
 -- (month, specialty, metric) is unique, so a set-diff against a known-good
 -- pack identifies every discrepancy row-for-row.
 --
@@ -101,9 +101,9 @@
 --                                   discharges and the patient's next
 --                                   admission milestone — the care system's
 --                                   own recorded loop (post_discharge
---                                   'readmitting', 333 in this extract) has
+--                                   'readmitting', 293 in this extract) has
 --                                   no 30-day cutoff and is NOT this metric
---                                   (the computed window finds 315).
+--                                   (the computed window finds 279).
 --                                   Censoring, stated: only discharges with
 --                                   a full 30-day follow-up window count
 --                                   (discharge <= extract end - 30 days).
@@ -148,7 +148,7 @@
 --                                   only.
 --
 --   bed_day_cost_gbp        none    Occupied bed-days (exactly the census
---                                   above) x dim_ward.cost_per_bed_day.
+--                                   above) x dim_ward.cost_per_bed_day_gbp.
 --
 --   outpatient_dna_pct_imd_q1 .. _q5
 --                           none    DNA rate stratified by IMD quintile
@@ -164,16 +164,16 @@
 -- and last pathway entry (the calendar is the extract's span, but nothing
 -- ties it to the data: confirmed bookings open slots after the extract
 -- ends, and a longer calendar must not grow the grid). An episode is
--- (patient_id, episode_number) within one pathway. An instant
+-- (patient_id, pathway_number) within one pathway. An instant
 -- belongs to the month of its *_date_key day; interval membership is
 -- instant-grain: from <= t AND (to IS NULL OR to > t). Day-grain joins
--- through *_date_key columns are wrong against dim_patient: 12,693
+-- through *_date_key columns are wrong against dim_patient: 12,281
 -- patient-days carry more than one version.
 --
 -- Specialty attribution: ED and inpatient-spell families use the consultant
 -- allocated to the patient at the episode's anchor instant (arrival for ED,
 -- admission_triage for spells) via fact_consultant_allocation ->
--- dim_consultant.main_specialty, 'unattributed' when no allocation covers
+-- dim_consultant.main_specialty_code, 'unattributed' when no allocation covers
 -- it. Ward, theatre and procedure families use their own dimension's
 -- specialty. Cancer FDS, DM01, FFT and the DNA family report trust-level.
 -- Domains are read from the dimensions, never hardcoded.
@@ -228,13 +228,13 @@ spine_month as materialized (
 -- The allocation-attributed families' domain: every consultant specialty,
 -- plus the 'unattributed' bucket for events no allocation covers.
 specialty_consultant as (
-    select distinct main_specialty as specialty from dim_consultant
+    select distinct main_specialty_code as specialty from dim_consultant
     union all
     select 'unattributed'
 ),
 
 specialty_ward as (
-    select distinct main_specialty as specialty from dim_ward
+    select distinct main_specialty_code as specialty from dim_ward
 ),
 
 -- Theatres report under the surgery they are fitted out for
@@ -245,7 +245,7 @@ specialty_theatre as (
 ),
 
 specialty_procedure as (
-    select distinct main_specialty as specialty from dim_procedure
+    select distinct main_specialty_code as specialty from dim_procedure
 ),
 
 -- ------------------------------------------------- conforming: allocation
@@ -258,7 +258,7 @@ allocation as materialized (
         fact_consultant_allocation.patient_id,
         fact_consultant_allocation.allocated_at,
         fact_consultant_allocation.released_at,
-        dim_consultant.main_specialty
+        dim_consultant.main_specialty_code
     from fact_consultant_allocation
     join dim_consultant
         on dim_consultant.consultant_id = fact_consultant_allocation.consultant_id
@@ -273,12 +273,12 @@ allocation as materialized (
 ed_attendance as (
     select
         patient_id,
-        episode_number,
+        pathway_number,
         min(entered_at) filter (state = 'arrived') as arrived_at,
         min(entered_at) filter (state in ('discharged_home', 'admitted')) as departed_at
     from fact_pathway_state
     where pathway_type = 'ed_attendance'
-    group by patient_id, episode_number
+    group by patient_id, pathway_number
 ),
 
 -- Each attendance attributed to the specialty of the consultant allocated
@@ -286,10 +286,10 @@ ed_attendance as (
 ed_attributed as (
     select
         ed_attendance.patient_id,
-        ed_attendance.episode_number,
+        ed_attendance.pathway_number,
         ed_attendance.arrived_at,
         ed_attendance.departed_at,
-        coalesce(allocation.main_specialty, 'unattributed') as specialty
+        coalesce(allocation.main_specialty_code, 'unattributed') as specialty
     from ed_attendance
     left join allocation
         on allocation.patient_id = ed_attendance.patient_id
@@ -305,7 +305,7 @@ ed_attributed as (
 spell as materialized (
     select
         patient_id,
-        episode_number,
+        pathway_number,
         min(entered_at) filter (state = 'admission_triage') as admitted_at,
         min(entered_at) filter (state = 'medically_fit') as fit_at,
         min(entered_at) filter (state = 'inpatient_discharged') as discharged_at,
@@ -313,7 +313,7 @@ spell as materialized (
         min(entered_at) filter (state in ('inpatient_discharged', 'deceased')) as ended_at
     from fact_pathway_state
     where pathway_type = 'inpatient_spell'
-    group by patient_id, episode_number
+    group by patient_id, pathway_number
 ),
 
 -- Each spell attributed to the specialty of the consultant allocated at the
@@ -322,13 +322,13 @@ spell as materialized (
 spell_attributed as materialized (
     select
         spell.patient_id,
-        spell.episode_number,
+        spell.pathway_number,
         spell.admitted_at,
         spell.fit_at,
         spell.discharged_at,
         spell.died_at,
         spell.ended_at,
-        coalesce(allocation.main_specialty, 'unattributed') as specialty
+        coalesce(allocation.main_specialty_code, 'unattributed') as specialty
     from spell
     left join allocation
         on allocation.patient_id = spell.patient_id
@@ -383,15 +383,15 @@ occupied_bed_day as materialized (
 -- stock and daily cost alongside.
 ward_month as (
     select
-        dim_ward.main_specialty as specialty,
+        dim_ward.main_specialty_code as specialty,
         occupied.month_start,
         count(*) as occupied_days,
         any_value(dim_ward.total_beds) as total_beds,
-        any_value(dim_ward.cost_per_bed_day) as cost_per_bed_day
+        any_value(dim_ward.cost_per_bed_day_gbp) as cost_per_bed_day_gbp
     from occupied_bed_day as occupied
     join dim_ward
         on dim_ward.ward_id = occupied.ward_id
-    group by dim_ward.main_specialty, dim_ward.ward_id, occupied.month_start
+    group by dim_ward.main_specialty_code, dim_ward.ward_id, occupied.month_start
 ),
 
 -- ============================================================ metric families
@@ -441,41 +441,41 @@ ae_rows as (
 cancer_episode as materialized (
     select
         referral.patient_id,
-        referral.episode_number,
+        referral.pathway_number,
         referral.referred_at,
         first_seen.first_seen_at,
         diagnosis.diagnosed_at,
         treatment.treatment_started_at
     from (
-        select patient_id, episode_number, occurred_at as referred_at
+        select patient_id, pathway_number, occurred_at as referred_at
         from fact_cancer_pathway
         where milestone = 'cancer_referral'
     ) as referral
     left join (
-        select patient_id, episode_number, min(occurred_at) as first_seen_at
+        select patient_id, pathway_number, min(occurred_at) as first_seen_at
         from fact_cancer_pathway
         where milestone = 'cancer_first_seen'
-        group by patient_id, episode_number
+        group by patient_id, pathway_number
     ) as first_seen
         on first_seen.patient_id = referral.patient_id
-        and first_seen.episode_number = referral.episode_number
+        and first_seen.pathway_number = referral.pathway_number
     left join (
-        select patient_id, episode_number, min(occurred_at) as diagnosed_at
+        select patient_id, pathway_number, min(occurred_at) as diagnosed_at
         from fact_cancer_pathway
         where milestone = 'cancer_diagnosis_confirmed'
-        group by patient_id, episode_number
+        group by patient_id, pathway_number
     ) as diagnosis
         on diagnosis.patient_id = referral.patient_id
-        and diagnosis.episode_number = referral.episode_number
+        and diagnosis.pathway_number = referral.pathway_number
     left join (
-        select patient_id, episode_number, min(entered_at) as treatment_started_at
+        select patient_id, pathway_number, min(entered_at) as treatment_started_at
         from fact_pathway_state
         where pathway_type = 'cancer_pathway'
           and state = 'treatment_started'
-        group by patient_id, episode_number
+        group by patient_id, pathway_number
     ) as treatment
         on treatment.patient_id = referral.patient_id
-        and treatment.episode_number = referral.episode_number
+        and treatment.pathway_number = referral.pathway_number
 ),
 
 -- Each standard censors at its own horizon: only referrals old enough to
@@ -570,7 +570,7 @@ cancer_62day_rows as (
 diagnostic_order as (
     select
         fact_diagnostics.patient_id,
-        fact_diagnostics.episode_number,
+        fact_diagnostics.pathway_number,
         fact_diagnostics.occurred_at as ordered_at
     from fact_diagnostics
     cross join activity_window
@@ -581,11 +581,11 @@ diagnostic_order as (
 diagnostic_performed as (
     select
         patient_id,
-        episode_number,
+        pathway_number,
         min(occurred_at) as performed_at
     from fact_diagnostics
     where milestone = 'diagnostic_performed'
-    group by patient_id, episode_number
+    group by patient_id, pathway_number
 ),
 
 dm01_monthly as (
@@ -598,7 +598,7 @@ dm01_monthly as (
     from diagnostic_order
     left join diagnostic_performed
         on diagnostic_performed.patient_id = diagnostic_order.patient_id
-        and diagnostic_performed.episode_number = diagnostic_order.episode_number
+        and diagnostic_performed.pathway_number = diagnostic_order.pathway_number
     group by 1
 ),
 
@@ -625,7 +625,7 @@ dm01_rows as (
 readmission_discharge as (
     select
         spell_attributed.patient_id,
-        spell_attributed.episode_number,
+        spell_attributed.pathway_number,
         spell_attributed.specialty,
         spell_attributed.discharged_at
     from spell_attributed
@@ -790,7 +790,7 @@ occupancy_monthly as (
 
 ward_capacity as (
     select
-        main_specialty as specialty,
+        main_specialty_code as specialty,
         sum(total_beds) as total_beds
     from dim_ward
     group by 1
@@ -821,11 +821,11 @@ occupancy_rows as (
 theatre_monthly as (
     select
         dim_theatre.theatre_specialty as specialty,
-        date_trunc('month', fact_theatre_session.used_at) as month_start,
+        date_trunc('month', fact_operation.used_at) as month_start,
         count(*) as sessions_used
-    from fact_theatre_session
+    from fact_operation
     join dim_theatre
-        on dim_theatre.theatre_id = fact_theatre_session.theatre_id
+        on dim_theatre.theatre_id = fact_operation.theatre_id
     group by 1, 2
 ),
 
@@ -863,8 +863,8 @@ theatre_rows as (
 performed_procedure as (
     select
         fact_surgical_pathway.occurred_at as performed_at,
-        dim_procedure.main_specialty as specialty,
-        cast(dim_procedure.tariff as decimal(12,2)) as tariff
+        dim_procedure.main_specialty_code as specialty,
+        cast(dim_procedure.tariff_gbp as decimal(12,2)) as tariff
     from fact_procedure
     join fact_surgical_pathway
         on fact_surgical_pathway.event_id = fact_procedure.event_id
@@ -901,13 +901,13 @@ income_rows as (
 -- ------------------------------------------- 11. Bed-day cost
 
 -- The same census as occupancy, priced: occupied bed-days x the ward's
--- daily cost. cost_per_bed_day is DOUBLE in the catalogue; cast at the
+-- daily cost. cost_per_bed_day_gbp is DOUBLE in the catalogue; cast at the
 -- boundary, per ward, before the multiply.
 bed_cost_monthly as (
     select
         ward_month.specialty,
         ward_month.month_start,
-        sum(ward_month.occupied_days * cast(ward_month.cost_per_bed_day as decimal(12,2))) as cost,
+        sum(ward_month.occupied_days * cast(ward_month.cost_per_bed_day_gbp as decimal(12,2))) as cost,
         sum(ward_month.occupied_days) as occupied_days
     from ward_month
     group by 1, 2
@@ -935,7 +935,7 @@ bed_cost_rows as (
 -- constant per patient, but it is read through the same instant-grain
 -- as-of join as any other patient attribute: the event timestamp against
 -- [valid_from, valid_to) — never the valid_to IS NULL version, and never
--- a day-grain join on dates or *_date_key columns (12,693 patient-days
+-- a day-grain join on dates or *_date_key columns (12,281 patient-days
 -- carry more than one version; day-grain joins fan out).
 outpatient_resolution as (
     select
@@ -950,7 +950,7 @@ outpatient_quintile as (
     select
         outpatient_resolution.milestone,
         outpatient_resolution.occurred_at,
-        cast(ceil(cast(dim_patient.imd_decile as integer) / 2.0) as integer) as imd_quintile
+        cast(ceil(dim_patient.imd_decile / 2.0) as integer) as imd_quintile
     from outpatient_resolution
     join dim_patient
         on dim_patient.patient_id = outpatient_resolution.patient_id

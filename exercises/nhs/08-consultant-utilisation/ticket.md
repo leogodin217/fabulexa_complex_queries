@@ -19,12 +19,11 @@ belongs to a consultant, so there is no `unattributed` bucket):
 - **Denominator**: `dim_consultant.case_capacity` × days in month, summed over
   the specialty's consultants.
 - **Value**: 100 × numerator / denominator, the usual single rounding.
-- Dense on the grid like every family: 36 months × 6 specialties = 216 new
-  rows, 2,592 total. Update the header contract (19 metric keys).
+- Dense on the grid like every family: 36 months × 7 specialties = 252 new
+  rows, 2,772 total. Update the header contract (19 metric keys).
 
-Two warnings from the data dictionary: `fact_consultant_caseload.caseload`
-arrives as **VARCHAR** (cast at the boundary, never aggregate text), and the
-ratio is a **ratio of monthly sums**, not a mean of per-day ratios.
+One warning: the ratio is a **ratio of monthly sums**, not a mean of per-day
+ratios.
 
 Start from `query.sql` (a pristine copy of the reference).
 

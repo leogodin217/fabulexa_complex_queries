@@ -13,16 +13,17 @@ instant-grain form to a **day-grain join on dates**:
                 and coalesce(cast(dim_patient.valid_to as date), date '9999-12-31')
 ```
 
-`dim_patient` is SCD-2 at **timestamp** grain. 12,693 patient-days carry
+`dim_patient` is SCD-2 at **timestamp** grain. 12,281 patient-days carry
 more than one version (a patient can be `in_ed` and `admitted` within one
 afternoon), and on a version boundary the outgoing row's `valid_to` date
 **equals** the incoming row's `valid_from` date — they are the same
 calendar day. A day-grain BETWEEN therefore matches an
 appointment to *every version that touches that day*: usually two, sometimes
-three. 5,040 resolutions fan out to 10,633 joined rows. The excess is not
-uniform because it lands only on patients whose record was re-versioned on
-their appointment day — which correlates with how much care they were
-receiving.
+three. 5,335 resolutions fan out to 10,924 joined rows. Two is the least it can
+be, because the appointment changes the record itself: about a second after it,
+the patient's status becomes `op_attended` or `op_dna`, and that is a new
+version on the same day. The excess is not uniform because around 254 of the
+appointments the record changed once more that day, and those match three.
 
 This is the warehouse README's "timestamp-grain" trap, stated almost word for word:
 *"The window is timestamp-grain; the day is not the version... joining or
@@ -52,7 +53,7 @@ Restore the instant-grain as-of join (and drop `occurred_date` from
 ## Why it was silent
 
 The fan-out happens before the group-by; the output keeps its dense
-2,376-row shape. The deprivation gradient survives (the duplicates carry
+2,520-row shape. The deprivation gradient survives (the duplicates carry
 true quintiles), so the numbers still *look* like the story everyone
 expects.
 

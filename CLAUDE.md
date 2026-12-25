@@ -72,7 +72,7 @@ missing/unexpected). Consequences:
 
 - The reference is one `WITH` chain in strict layers (base extracts → conforming →
   one CTE family per metric → dense grid assembly → single-rounding presentation),
-  18 metric keys, one row per month × specialty × metric (2,376 rows, unique key).
+  18 metric keys, one row per month × specialty × metric (2,520 rows, unique key).
   `exercises/nhs/spec.md` pins every ambiguity; the generated
   `datasets/nhs/README.md` is the authoritative metric catalog — change neither
   lightly, and never the dataset README (vendored verbatim).

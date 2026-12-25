@@ -77,7 +77,7 @@ In short, this isn't a product. It is a resource with an ecosystem of resources 
 ## Quick start
 
 ```bash
-datasets/saas-billing/setup.sh                       # downloads warehouse.duckdb (~76 MB) and verifies it
+datasets/saas-billing/setup.sh                       # downloads warehouse.duckdb (~60 MB) and verifies it
 scripts/run.sh   saas-billing exercises/saas-billing/beginner/inherited.sql
 scripts/check.sh saas-billing beginner exercises/saas-billing/beginner/my_query.sql  # EQUAL / DIFFERENT, exit 0 only on EQUAL
 ```

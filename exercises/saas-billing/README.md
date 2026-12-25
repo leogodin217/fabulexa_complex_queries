@@ -91,7 +91,7 @@ contradicts the warehouse is the job.
 
 | # | Exercise | Tier graded against | Trap |
 |---|---|---|---|
-| 01 | `01-debug-the-dedupe` | beginner | A data-quality "fix" dedupes the SCD-2 seat dimension on `(user_id, valid_from)` — a key that was never unique at date grain — and silently deletes real seat history |
+| 01 | `01-debug-the-dedupe` | beginner | A data-quality "fix" dedupes the SCD-2 seat dimension on `(user_id, valid_from_date_key)` — the day, which was never the version's identity — and silently deletes real seat history |
 
 ## Run and check
 

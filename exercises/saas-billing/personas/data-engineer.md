@@ -27,18 +27,18 @@ commit balance, no applied-credit residue. Those are computed.
 **Identities.** One id surface under two names. A *company* is `CMP-#####`;
 `dim_account` is one row per company, and its `account_id` and `company_id`
 are the same `CMP-` id. Users, usage, seat status and terms key by
-`account_id`; credits, lifecycle intervals and `dim_company` by
+`account_id`; credits, the company's status history and `dim_company` by
 `company_id` — the same values. `dim_company` and `dim_account_terms` are
 version histories of that company, so join to them as of a date, never on
 the id alone, or every version fans out.
 
 **Versioned dimensions** (`dim_company`, `dim_account_terms`,
 `dim_user_status`) carry one row per version with `valid_from` / `valid_to`,
-half-open, `valid_to` NULL on the current row. `dim_company` and
-`dim_user_status` are bounded by DATE; `dim_account_terms` by TIMESTAMP. At
-date grain a same-day status change stacks two versions on one `valid_from`,
-the earlier one zero-length — on those two tables the version's identity is
-`(id, valid_from, status)`, not `(id, valid_from)`.
+half-open, `valid_to` NULL on the current row. All three are bounded by
+TIMESTAMP, and the version's identity is `(id, valid_from)`. The day is not:
+a status can change twice in one day, and then two versions share one
+`valid_from_date_key`. Subtracting one bound from the other gives days and
+hours; `date_diff('day', …)` counts calendar days.
 
 **The calendar** is `dim_date`, one row per day, `date_key` = yyyymmdd,
 2025-12-01 to 2031-12-31: wider than the activity on both ends, so a month
@@ -58,20 +58,20 @@ fall inside the calendar too (the last expiry is in December 2031).
 
 | Thing | Table | Notes |
 |---|---|---|
-| Plan, add-on flags, provisioning instant | `dim_account` | `plan` joins `dim_plan_terms.tier`. `addon_sso` / `addon_support` are 'yes' / 'no'. `created_at` starts the trial. |
-| Seat price, usage discount, commitment, allowance override | `dim_account_terms` | Versioned. `pct_of_list_rate` is a percent, 100 = list. `term_commit` 0 = none. `allowance_override` NULL = use plan. |
+| Plan, add-on flags, provisioning instant | `dim_account` | `plan` joins `dim_plan_terms.plan`. `has_sso_addon` / `has_premium_support_addon` are 'yes' / 'no'. `created_at` starts the trial. |
+| Seat price, usage discount, commitment, allowance override | `dim_account_terms` | Versioned. `pct_of_list_rate` is a percent, 100 = list. `committed_spend_usd` 0 = none. `included_units_per_seat_override` NULL = use plan. |
 | Plan list price, included Core units, trial days, credit validity | `dim_plan_terms` | Three rows. |
 | Product catalogue | `dim_sku` | `billing_model` metered / flat. `standard_rate`, `flat_fee`. Workflow `launched_at` 2028-06-01. |
-| Published ladder | `dim_rate_tier` | Per SKU, `from_units` / `to_units` inclusive, `to_units` NULL = open. Windowed by `effective_from` / `effective_to`. |
-| Negotiated ladders | `custom_tier` | Hand-maintained side table. DATE windows, inclusive both ends. Each row has exactly one of `rate` or `pct_of_list`. No foreign key checks. |
-| Promotions | `dim_promotion` | Five rows, all Analytics, `kind` free_usage, `[starts_at, ends_at)`. |
-| Seats | `dim_user` + `dim_user_status` | Status intervals: provisioned / active / offboarded. A seat inside a usage session, or winding down after its company cancelled, is `active` here. |
-| Seat lifecycle | `fact_seat_lifecycle_interval` | One row per state interval: provisioned / active (idle) / using (in a session) / offboarding (wind-down after cancellation) / offboarded. |
+| Published ladder | `dim_rate_tier` | Per SKU. A band is the volume *above* `from_units`, up to and including `to_units`; NULL = open. Windowed by `effective_from` / `effective_to`. |
+| Negotiated ladders | `custom_tier` | Hand-maintained side table. DATE windows, inclusive both ends. Bands inclusive at both ends too: `from_units` is one more than the `to_units` below it, unlike `dim_rate_tier`. Each row has exactly one of `rate` or `pct_of_list`. No foreign key checks. |
+| Promotions | `dim_promotion` | Five rows, all Analytics, `promotion_type` free_usage, `[starts_at, ends_at)`. |
+| Seats | `dim_user` + `dim_user_status` | Status intervals: provisioned / active / offboarded. A seat inside a usage session is `active` here, and so is the seat of a company that is `cancelling`. |
+| Seat lifecycle | `fact_user_status_history` | One row per state interval: provisioned / active (idle) / using (in a session) / offboarded. |
 | Usage | `fact_usage_event` | One row per session. **Volume is not a column.** It is the `volume` leaf of the JSON in `context`. |
 | Credits | `fact_credit` | `company_id`, `amount`, `reason`, `issued_at`. Keyed to the company. |
-| Cancellation | `dim_company` | The version with `status = 'cancelled'`; its `valid_from` is the cancellation date. No cancellation column anywhere on the account. |
-| Reviews | `fact_lifecycle_interval` | The account lifecycle only (`company_id`): states `reviewed` and `credit_issued` among them. Reviews never touch `dim_company.status`. |
-| Engagement | `fact_account_engagement` | A health score per company over time, `[score_from, score_to)`, text. Not a billing input. |
+| Cancellation | `dim_company` | Two versions: `cancelling` from the moment the company cancels, `cancelled` from 00:00 on the 1st of the next month. No cancellation column anywhere on the account. |
+| Reviews | `fact_company_status_history` | The account lifecycle only (`company_id`): states `reviewed` and `credit_issued` among them. Reviews never touch `dim_company.status`. |
+| Engagement | `fact_account_engagement` | A health score per company over time, `[score_from, score_to)`, NULL until the first one. Not a billing input. |
 
 ### Traps
 
@@ -81,9 +81,12 @@ fall inside the calendar too (the last expiry is in December 2031).
   id under two names. Joining a versioned table on that id alone fans out
   over its versions.
 - Counting `dim_account_terms` versions does not count commit terms. Most
-  versions change only the seat price; only some open a new `term_commit`.
-- A cancelled company's seats do not stop at once: each stays `active` on
-  `dim_user_status` until it is offboarded.
+  versions change only the seat price; only some open a new
+  `committed_spend_usd`.
+- A company that cancels does not stop at once: its seats stay `active` on
+  `dim_user_status`, with their usage, to the end of that month. Then every
+  one of them is offboarded at the same instant. Ten companies are still
+  `cancelling` when the data ends.
 - There is no seat number. A seat's start is its status history, not its
   place among its company's seats.
 - The Analytics band-2 reprice is a **second row** in `dim_rate_tier` with
@@ -96,19 +99,19 @@ fall inside the calendar too (the last expiry is in December 2031).
 - One negotiated Analytics ladder has a gap between bands. The data does not
   say what to do with volume in the gap; Ruth does.
 - `dim_account.size_band` is headcount of the customer's company, not seats.
-- `fact_lifecycle_interval.ended_at` and `ended_date_key` are NULL on an
+- `fact_company_status_history.ended_at` and `ended_date_key` are NULL on an
   interval still open at the end of the extract. So is `valid_to` on a
   current version.
 - The extract ends in the month of the last lifecycle transition. Nothing in
   the data states the end date; it has to be read off the facts.
-- `(user_id, valid_from)` is not unique on `dim_user_status`, nor
-  `(company_id, valid_from)` on `dim_company`. A seat provisioned and
-  activated the same day has two versions on that date, the earlier one
-  zero-length (`valid_from = valid_to`). A half-open join reads a zero-length
-  window as empty: zero days, no match, no fan-out, so nothing downstream
-  needs protecting from it. The zero-length row is the record that the state
-  happened at all — it is not a duplicate. If a uniqueness test fails on
-  id + date, the test is wrong, not the table.
+- `(user_id, valid_from_date_key)` is not unique on `dim_user_status`, nor
+  `(company_id, valid_from_date_key)` on `dim_company`. A seat provisioned and
+  activated the same day has two versions on that date, the earlier one a few
+  hours long. A half-open join on the times still finds one version at any
+  instant, and a version that ends on the day it began counts zero calendar
+  days, so nothing downstream needs protecting from it. The short row is the
+  record that the state happened at all — it is not a duplicate. If a
+  uniqueness test fails on id + date, the test is wrong, not the table.
 
 ## Where to send people
 

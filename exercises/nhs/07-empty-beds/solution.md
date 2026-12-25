@@ -16,10 +16,10 @@ census day from assignment to the end of the extract. Excluding those stays
 deletes precisely the patients who are currently occupying beds.
 
 That is why the damage is confined to the end of the window: a stay that is
-still open mostly started recently, so the deleted bed-days pile up in the
-last month. December 2025 loses 134 of its 873 occupied bed-days (−15%),
-and both census metrics (`bed_occupancy_pct` and `bed_day_cost_gbp`) fall
-together because they share the census CTE.
+still open started recently (here, all of them in December), so the deleted
+bed-days pile up in the last month. December 2025 loses 226 of its 991 occupied
+bed-days (−23%), and both census metrics (`bed_occupancy_pct` and
+`bed_day_cost_gbp`) fall together because they share the census CTE.
 
 The warehouse README's trap list states it directly: *"Open intervals are
 `NULL`-ended, and that is information. A stay with no
@@ -40,8 +40,8 @@ an open stay occupies every census day from assignment onward.
 
 ## Why it was silent
 
-Only 21 of 2,875 stays are open, so 26 months are completely untouched and
-the recent months merely drift low — plausible if you don't ask the wards.
+Only 31 of 2,843 stays are open, so 35 months are completely untouched and
+the newest one merely looks low — plausible if you don't ask the wards.
 Same shape, same row count, no errors.
 
 ## Verify

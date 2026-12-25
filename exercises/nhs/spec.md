@@ -29,20 +29,20 @@ Set-diff verification depends on this: a candidate that drops empty rows is
 
 `value` is rounded exactly once, in the final select (DuckDB `ROUND`, half
 away from zero). Intermediates are `DECIMAL` wide enough that nothing rounds
-implicitly; `DOUBLE` source columns (`tariff`, `cost_per_bed_day`) are cast
-at the boundary, clocks are compared as instants (`end <= start + interval
+implicitly; `DOUBLE` source columns (`tariff_gbp`, `cost_per_bed_day_gbp`) are
+cast at the boundary, clocks are compared as instants (`end <= start + interval
 N hour`), and a duration summed over rows (DTOC days) is summed exactly, in
 whole seconds, and divided once, so no sum depends on row order. Row order is not
 part of the contract (the reference still `ORDER BY month, metric, specialty`
 for readability).
 
-Row inventory: 36 months × 66 (metric, specialty) pairs = **2,376 rows**.
+Row inventory: 36 months × 70 (metric, specialty) pairs = **2,520 rows**.
 
 ## Time
 
-- **The extract ends** at the last `fact_pathway_state.entered_at`
-  (2025-12-31 00:00:00 in this build). It is read from the data, never
-  written into the query.
+- **The extract ends** at the last `fact_pathway_state.entered_at` (2025-12-30
+  23:46:18 in this build, minutes before the midnight the data stops at). It is
+  read from the data, never written into the query.
 - **The month grid** is `dim_date` grouped by year, month, kept between the
   first and last `fact_pathway_state.entered_at` (2023-01 … 2025-12, 36
   months). The calendar is the extract's span (2023-01-01 … 2025-12-31) in
@@ -55,9 +55,9 @@ Row inventory: 36 months × 66 (metric, specialty) pairs = **2,376 rows**.
 - **Interval membership is instant-grain.** A fact instant `t` is inside
   `[from, to)` when `from <= t AND (to IS NULL OR to > t)`. This is the only
   as-of rule in the pack; it reads `dim_patient` versions,
-  `fact_consultant_allocation` and every state interval. Day-grain joins
-  (on dates or through the `*_date_key` columns) are **wrong here**: 12,693 patient-days
-  carry more than one `dim_patient` version.
+  `fact_consultant_allocation` and every state interval. Day-grain joins (on
+  dates or through the `*_date_key` columns) are **wrong here**: 12,281
+  patient-days carry more than one `dim_patient` version.
 - **Patient attributes as of an event** are the `dim_patient` version whose
   window contains the event instant — never the `valid_to IS NULL` version.
 
@@ -65,20 +65,20 @@ Row inventory: 36 months × 66 (metric, specialty) pairs = **2,376 rows**.
 
 The spec's default rule is the consultant allocated to the patient at the
 episode's **anchor instant** (`fact_consultant_allocation` interval join →
-`dim_consultant.main_specialty`), `unattributed` when no allocation covers
+`dim_consultant.main_specialty_code`), `unattributed` when no allocation covers
 it. Families with a native specialty surface use their own dimension. Per
 family:
 
 | Family | Rule | Domain (dense) |
 |---|---|---|
-| A&E 4-hour | allocation at the attendance's `arrived` instant | `110,180,300,301,320,340` + `unattributed` |
-| Readmission, mortality, DTOC | allocation at the spell's `admission_triage` instant | same 7 |
-| Cancer 2WW / FDS / 62-day | `trust` — a consultant is held only by an A&E attendance, an inpatient spell or an operation (`fact_consultant_allocation.seized_by`), so no allocation of the cancer pathway exists at the referral instant that anchors the denominator | `trust` |
-| DM01 | `trust` — 8 of 12 catalogue tests are cross-specialty (blank `main_specialty`) | `trust` |
+| A&E 4-hour | allocation at the attendance's `arrived` instant | `110,180,300,301,320,340,501` + `unattributed` |
+| Readmission, mortality, DTOC | allocation at the spell's `admission_triage` instant | same 8 |
+| Cancer 2WW / FDS / 62-day | `trust` — a consultant is held only by an A&E attendance, an inpatient spell or an operation (`fact_consultant_allocation.allocation_reason`), so no allocation of the cancer pathway exists at the referral instant that anchors the denominator | `trust` |
+| DM01 | `trust` — 8 of 12 catalogue tests are cross-specialty (blank `main_specialty_code`) | `trust` |
 | FFT | `trust` | `trust` |
-| Bed occupancy, bed-day cost | native `dim_ward.main_specialty` | `110,300,301,320,340` |
-| Theatre utilisation | native `dim_theatre.theatre_specialty` (what the theatre is fitted out for; `dim_theatre.main_specialty`, its listed code, puts two theatres under `300`) | `cardiac, day_case, general, obstetric, orthopaedic` |
-| Casemix income | native `dim_procedure.main_specialty` | the 13 codes in `dim_procedure` |
+| Bed occupancy, bed-day cost | native `dim_ward.main_specialty_code` | `110,300,301,320,340` |
+| Theatre utilisation | native `dim_theatre.theatre_specialty` (what the theatre is fitted out for; `dim_theatre.main_specialty_code`, its listed code, puts two theatres under `300`) | `cardiac, day_case, general, obstetric, orthopaedic` |
+| Casemix income | native `dim_procedure.main_specialty_code` | the 13 codes in `dim_procedure` |
 | Outpatient DNA × IMD | `trust`; the stratum lives in the metric key | `trust` |
 
 Specialty domains are read from the dimensions (`dim_consultant`,
@@ -91,26 +91,25 @@ contract comment with its national definition and source (a change request
 later converts them to a `VALUES` CTE). "Month of" always means the month of
 the named instant.
 
-1. **`ae_4hr_pct`** — target **78.00** (operational target to March 2026;
-   the constitutional standard is 95%). Per ED attendance
-   (`fact_pathway_state`, `pathway_type = 'ed_attendance'`): clock from the
-   `arrived` entry to the first `discharged_home` or `admitted` entry — the
-   true arrival-to-departure standard, **not** the `ed_assessment`
-   milestone of `fact_emergency_care`. An attendance is one
-   `(patient_id, episode_number)` of the `ed_attendance` pathway. Month and
-   attribution anchor:
-   arrival. Numerator: attendances departing within 4 hours (`departure <=
-   arrival + 4 hours`, boundary inclusive). Denominator: attendances arrived
-   in the month. An attendance with no departure (none exist in this build,
-   but the rule is pinned) stays in the denominator as a breach. The 4-hour
-   clock's end for admitted patients is the `admitted` **state entry**
-   (decision-to-admit), not the `ward_assignment` milestone.
+1. **`ae_4hr_pct`** — target **78.00** (operational target to March 2026; the
+   constitutional standard is 95%). Per ED attendance (`fact_pathway_state`,
+   `pathway_type = 'ed_attendance'`): clock from the `arrived` entry to the
+   first `discharged_home` or `admitted` entry — the true arrival-to-departure
+   standard, **not** the `ed_assessment` milestone of `fact_emergency_care`. An
+   attendance is one `(patient_id, pathway_number)` of the `ed_attendance`
+   pathway. Month and attribution anchor: arrival. Numerator: attendances
+   departing within 4 hours (`departure <= arrival + 4 hours`, boundary
+   inclusive). Denominator: attendances arrived in the month. An attendance
+   with no departure (one in this build: the patient is still in A&E when the
+   extract ends) stays in the denominator as a breach. The 4-hour clock's end
+   for admitted patients is the `admitted` **state entry** (decision-to-admit),
+   not the `ward_assignment` milestone.
 2a. **`cancer_2ww_first_seen_pct`** — no pinned target (the catalog names
    the 336-hour clock but pins no target; the FDS replaced the 2WW
    operational standard). Numerator = pathways whose first
    `cancer_first_seen` milestone is at most 336 hours after the
    `cancer_referral` milestone (`occurred_at` to `occurred_at`, the pathway
-   being one `(patient_id, episode_number)`); denominator = referrals in
+   being one `(patient_id, pathway_number)`); denominator = referrals in
    the month. Cutoff: `cancer_referral occurred_at <= extract_end − 336
    hours`.
 
@@ -133,7 +132,7 @@ the named instant.
    occurred_at <= extract_end − 672 hours`; later referrals are excluded
    from numerator and denominator both.
 3. **`dm01_6week_pct`** — target **99.00**. Per diagnostic request
-   (`fact_diagnostics`, one `(patient_id, episode_number)`): numerator =
+   (`fact_diagnostics`, one `(patient_id, pathway_number)`): numerator =
    requests whose first `diagnostic_performed` milestone is at most 1008
    hours after the `diagnostic_ordered` milestone; denominator = requests whose
    `diagnostic_ordered` falls in the month. Ordered-never-performed stays in
@@ -141,7 +140,7 @@ the named instant.
    extract_end − 1008 hours`.
 4. **`readmission_30day_pct`** — no pinned target (national benchmark
    12–14%). Source of truth is the **computed window**, not the care
-   system's recorded loop (315 vs 333 in this extract; the recorded
+   system's recorded loop (279 vs 293 in this extract; the recorded
    `readmitting` states have no 30-day cutoff). Denominator: spells whose
    `inpatient_discharged` entry falls in the month **and** has a full
    follow-up window — `discharge <= extract_end − 30 days`. Numerator:
@@ -175,33 +174,33 @@ the named instant.
    specialty. Denominator: `total_beds` × days in month, summed over the
    specialty's wards.
 9. **`theatre_utilisation_pct`** — no pinned target. Numerator: theatre
-   sessions used in the month (`fact_theatre_session` rows, month of
+   sessions used in the month (`fact_operation` rows, month of
    `used_at`). Denominator: `sessions_per_day` × days in month, summed over
    the specialty's theatres. Ratio of sums over the month — **not** the
    mean of per-day ratios.
-10. **`casemix_income_gbp`** — no pinned target. `dim_procedure.tariff` ×
+10. **`casemix_income_gbp`** — no pinned target. `dim_procedure.tariff_gbp` ×
     procedures **performed**: `fact_procedure` joined to
     `fact_surgical_pathway` on `event_id`, keeping `milestone =
     'surgery_performed'` only (the catalogue binds each procedure twice —
     planned and performed). Month of the performing event. `value` = the
     income; numerator = income; denominator = procedures performed.
 11. **`bed_day_cost_gbp`** — no pinned target. Occupied bed-days exactly as
-    in the census (metric 8) × `dim_ward.cost_per_bed_day`. `value` = the
+    in the census (metric 8) × `dim_ward.cost_per_bed_day_gbp`. `value` = the
     cost; numerator = cost; denominator = occupied bed-days.
-12. **`outpatient_dna_pct_imd_q1` … `_q5`** — no pinned target; the
-    inequality stratification family. Per outpatient episode reaching its
-    resolution milestone (`appointment_attended` or `appointment_dna` in
-    `fact_outpatient`, month of that instant): numerator = DNAs,
-    denominator = both. Stratum: `dim_patient.imd_decile` **as of the
-    milestone instant** (the instant-grain as-of join — the decile is
-    constant per patient, but the join stays uniform), cast to integer,
-    quintile = `ceil(decile / 2.0)`, so `q1` is the most deprived fifth.
+12. **`outpatient_dna_pct_imd_q1` … `_q5`** — no pinned target; the inequality
+    stratification family. Per outpatient episode reaching its resolution
+    milestone (`appointment_attended` or `appointment_dna` in
+    `fact_outpatient`, month of that instant): numerator = DNAs, denominator =
+    both. Stratum: `dim_patient.imd_decile` **as of the milestone instant**
+    (the instant-grain as-of join — the decile is constant per patient, but the
+    join stays uniform), quintile = `ceil(decile / 2.0)`, so `q1` is the most
+    deprived fifth.
 
 ## Pinned ambiguity choices (summary)
 
 | Ambiguity (README) | The reference takes |
 |---|---|
-| Readmission source of truth | computed 30-day window (315), not the recorded loop (333) |
+| Readmission source of truth | computed 30-day window (279), not the recorded loop (293) |
 | FFT denominator | recorded outcomes excluding `no_response` |
 | Specialty attribution | allocation-based for ED and spell families; native dimension for ward/theatre/procedure families; `trust` for cancer, DM01, FFT, DNA |
 | 4-hour clock end for admitted patients | the `admitted` state entry |
