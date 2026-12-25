@@ -51,8 +51,9 @@ select * from dim_order limit 5;   -- a few of its rows
 
 What the tables and their columns mean is in the
 [data dictionary](../../datasets/cascade/README.md#tables). It is a long page: look
-things up in it when you need them, and leave the rest. It names a few files that are
-not in this repo. You do not need them.
+things up in it when you need them, and leave the rest. The first line of its sample
+queries names `dimensional.yaml`: that is the warehouse you just downloaded. It names
+other files that are not in this repo. You do not need them.
 
 `.quit` takes you out. If you like a window with buttons better, a free tool
 such as [DBeaver](https://dbeaver.io/) can open the same file.
