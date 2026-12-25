@@ -1,5 +1,7 @@
 # fabulexa_complex_queries
 
+**New here, or new to SQL at work? Start with [Cascade Coffee Supply](exercises/cascade/README.md).**
+
 Learning and teaching tool to help understand, improve and reverse engineer complex 
 SQL queries. This repo is intended as a learning tool, but also for those who want to 
 create tutorials/vidoes/posts. If you create one, let me know and I will add a link to this 
@@ -21,12 +23,18 @@ a few batteries included.
 ## Data
 
 Each dataset is a finished DuckDB warehouse published as a release asset of
-this repo and fetched by a one-line setup script. Saas-billing contains a data warehouse for a 
+this repo and fetched by a one-line setup script. Cascade is the database of a wholesaler of coffee
+equipment, with about sixty people. Saas-billing contains a data warehouse for a 
 fictional SaaS company. NHS represents a National Health Services of England Trust (or hospital if you live elsewhere). The data should look realistic enough.
 
 
 
 ## Exercises
+
+[Cascade Coffee Supply](exercises/cascade/README.md): **the place to start.** These are for you if you know
+`SELECT`, `JOIN` and `GROUP BY` from tutorials and want to try the work as it is in a company: a message from
+somebody who needs a number, and a database you have not seen before. There are hints, and a check that tells you
+in plain words what is right and what is not. The other two sets are harder.
 
 [SaaS Billing](exercises/saas-billing/README.md). This one is tough. 
 These are tough. Tough enough that I created the dataset and it is still confusing. That tough. 
@@ -56,10 +64,11 @@ the queries and create your own comparison query. It's your learning journey. Ow
 
 ```
 datasets/<name>/      README.md (data dictionary + spec) · setup.sh / setup.bat · PROVENANCE.md
+exercises/cascade/    README.md (start here) · NN-*/ (ticket.md + my_query.sql or a file for each step + hints/ + solution.md) · checks/ (used by the check; holds the answers)
 exercises/saas-billing/      README.md · CONVENTIONS.md · <tier>/reference.sql · <tier>/inherited.sql · NN-*/ (ticket.md + query.sql + solution.md)
 exercises/saas-billing/personas/   manager.md · finance.md · data-engineer.md · examples.md (ask-a-colleague prompts)
 exercises/nhs/        README.md · spec.md · reference/performance_pack.sql · check.sql · NN-*/ (ticket.md + query.sql + solution)
-scripts/              run.sh / run.bat · check.sh / check.bat (tier grader) · check-pack.sh / check-pack.bat (pack grader)
+scripts/              run.sh / run.bat · check.sh / check.bat (tier grader) · check-pack.sh / check-pack.bat (pack grader) · check-answer.sh / check-answer.bat (cascade)
 ```
 
 ### But Wait, There's More!
@@ -76,18 +85,29 @@ In short, this isn't a product. It is a resource with an ecosystem of resources 
 
 ## Quick start
 
+The first exercise, for newer learners:
+
+```bash
+datasets/cascade/setup.sh                            # downloads warehouse.duckdb (~33 MB) and verifies it
+# read exercises/cascade/01-the-sales-review/ticket.md and write your query in my_query.sql beside it
+scripts/check-answer.sh cascade 01                   # says what is right and what is not
+```
+
+The billing exercises:
+
 ```bash
 datasets/saas-billing/setup.sh                       # downloads warehouse.duckdb (~60 MB) and verifies it
 scripts/run.sh   saas-billing exercises/saas-billing/beginner/inherited.sql
 scripts/check.sh saas-billing beginner exercises/saas-billing/beginner/my_query.sql  # EQUAL / DIFFERENT, exit 0 only on EQUAL
 ```
 
-Windows: `setup.bat`, `run.bat`, `check.bat` — same arguments use \ instead of / in the paths.
+Windows: `setup.bat`, `run.bat`, `check.bat`, `check-answer.bat` — same arguments use \ instead of / in the paths.
 
 ## Datasets
 
 | Name | What it is | Tracks |
 |---|---|---|
+| [`cascade`](datasets/cascade/README.md#tables) | A coffee equipment wholesaler over fifteen months: customers, orders, deliveries, bills, repairs and staff, in 56 tables | [exercises for newer learners](exercises/cascade/README.md), the place to start |
 | [`saas-billing`](datasets/saas-billing/README.md) | A B2B SaaS vendor's billing warehouse over five years — accounts, seats, a metered usage firehose, tier ladders, promotions, commits and credits; the facts of a monthly invoice, never the invoice itself | [billing query exercises](exercises/saas-billing/README.md), three tiers |
 | [`nhs`](datasets/nhs/README.md) | An acute NHS hospital trust over three years — A&E, inpatient wards, outpatient clinics, diagnostics, cancer and surgical pathways, with an SCD-2 patient dimension and a calibrated NHS metric catalog (4-hour standard, cancer waits, DM01, readmissions, occupancy, tariff income, IMD inequality gradients) | [performance-pack maintenance exercises](exercises/nhs/README.md), 10 tickets |
 
@@ -98,7 +118,7 @@ source archive, producer version and digests so it can be regenerated.
 ## Ask a colleague
 
 The saas-billing track ships three persona files under
-`exercises/saas-billing/personas/` (the nhs track has none yet). Paste
+`exercises/saas-billing/personas/` (the other two tracks have none yet). Paste
 one into any LLM as its system prompt and it answers as a person at the
 company: a customer success director who knows the deals, a billing analyst
 who knows the numbers, or an analytics engineer who knows the warehouse. Each
@@ -111,11 +131,15 @@ Maybe this will mimic that enough to be useful.
 
 ## Grading
 
-`scripts/check.sh <dataset> <tier> <candidate.sql>` runs the tier's reference
+Cascade has a check of its own, `scripts/check-answer.sh`. It says in plain words what is right in your
+report and what is not. The names, order and types of your columns are up to you.
+
+The other two sets are strict. `scripts/check.sh <dataset> <tier> <candidate.sql>` runs the tier's reference
 and the candidate as temp tables over the read-only warehouse, then compares
 column names, types and order, and the multiset of rows (`EXCEPT ALL` both
-ways). Exact equality is the bar; the conventions file of each track says
-which side of every ambiguity the reference takes, so a `DIFFERENT` verdict
+ways). `scripts/check-pack.sh` compares the rows of two NHS queries in the same way.
+Exact equality is the bar; the conventions file of each track (`spec.md` for NHS)
+says which side of every ambiguity the reference takes, so a `DIFFERENT` verdict
 is always attributable.
 
 ## Use of LLMs

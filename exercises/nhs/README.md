@@ -1,6 +1,6 @@
 # NHS performance pack — maintenance exercises
 
-The second of the repo's two exercise sets, and the opposite of
+One of the repo's three exercise sets, and the opposite of
 saas-billing's. That set hands you bad code that produces right answers and
 asks you to decode it. This one hands you **good code** — a single ~1,000-line layered
 reference query over the `nhs` warehouse — and asks you to *live inside
