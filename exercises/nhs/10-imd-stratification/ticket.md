@@ -34,8 +34,8 @@ its type and meaning; final ordering adds `imd_quintile` last).
 - The DNA family stops smuggling its strata through metric keys:
   `outpatient_dna_pct_imd_q1..q5` become one metric, `outpatient_dna_pct`,
   stratified like everything else.
-- Dense inventory: 36 months × 232 (metric, specialty, stratum) pairs =
-  **8,352 rows**, key unique. Update the header contract.
+- Dense inventory: 36 months × 256 (metric, specialty, stratum) pairs =
+  **9,216 rows**, key unique. Update the header contract.
 
 Start from `query.sql` (a pristine copy of the reference).
 
@@ -46,6 +46,7 @@ scripts/check-pack.sh nhs exercises/nhs/10-imd-stratification/solution.sql exerc
 ```
 
 prints `EQUAL`. Sanity checks worth running yourself before comparing: the
-key is unique over 8,352 rows; each patient family's five quintile
-numerators and denominators sum to its `all` row; the `all` slice (plus the
+key is unique over 9,216 rows; each patient family's five quintile
+numerators and denominators sum to its `all` row (DTOC's delay days to
+within the rounding of the printed column); the `all` slice (plus the
 re-keyed DNA quintiles) reproduces the reference pack exactly.

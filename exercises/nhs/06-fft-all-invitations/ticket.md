@@ -21,8 +21,8 @@ The new definition for `fft_recommend_pct`:
   month and join on the grid.
 
 Everything else in the pack must not move. Expect the rate to drop — that is
-the point. (For the whole extract: 1,213 recommends over 2,286 invitations ≈
-53%, down from ≈ 72%.)
+the point. (For the whole extract: 1,092 recommends over 1,866 invitations ≈
+59%, down from ≈ 74%.)
 
 Start from `query.sql` (a pristine copy of the reference).
 

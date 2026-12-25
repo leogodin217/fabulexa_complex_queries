@@ -2,23 +2,21 @@
 
 `warehouse.duckdb` is not authored here. It is the dimensional export that
 [fabulexa-forge](https://github.com/leogodin217/fabulexa_forge) produces from
-its checked-in `nhs` example bundle, uploaded unchanged as a release asset of
+its published `nhs` dataset pack, uploaded unchanged as a release asset of
 this repo so learners need no Python to obtain it.
 
 | Field | Value |
 |---|---|
-| Source | forge `docs/examples/nhs/` bundle + `dimensional.yaml` at forge `main` `183ae2f` (PR #47 — SCD-2 `dim_patient`, README overlay with the performance-pack spec) |
-| Emit | `base_format_version` 12; bundle passes C1–C15 |
-| Export | `dimensional.duckdb`, 19,148,800 bytes |
-| Warehouse sha256 | `244439543ba97c2e435c61648d17217a5df7f02344912e8b780deedcb63274aa` |
-| Companion README sha256 | `7f932476b97fd7f529c35ecc34ce949edb69532608e07c63232114b9a471fbdf` (50,310 bytes) |
-| Companion manifest sha256 | `edeaa781561526a6097b35f71d86d7b476f477f7c614011f6710864a2f737026` (209,771 bytes) |
-| Release asset | `nhs-v1` / `nhs.duckdb` (19,148,800 bytes; sha256 above, verified after upload and by a clean `setup.sh` round-trip) |
-
-Unlike saas-billing, this export was not taken from a published forge datasets
-pack: forge's nhs config at `183ae2f` is deliberately ahead of the published
-`datasets-v7` nhs pack bytes (datasets-v8 is deferred until this track ships,
-when one re-export serves both).
+| Source pack | `nhs.tar.gz` from forge release `datasets-v13` |
+| Source pack sha256 | `233657d7e3d07a934128b0702f3929c09c156f98be49f64ae47014229cb5dc34` (16,512,893 bytes) |
+| Producer | fabulexa-forge 0.0.1 @ `dd2f9170` |
+| Emit | `base_format_version` 20, `emit.sidecar_sha256` `61b214ba807d9108486c83e30b712c0ec2083e4403f34c8550f7451cdcf1b945` |
+| Command | `fabulexa-forge export ./bundle ./dimensional.yaml dimensional.duckdb --fmt duckdb` (run in the extracted pack) |
+| Warehouse sha256 | `a891d0056e36a462465012de7febed32279106774d2dbf9e49ef1a18aeb6a17d` |
+| Warehouse size | 20,721,664 bytes |
+| Companion README sha256 | `ffeb94eaa6a7de4af25d060a8075e95b4d3a734f856c54c14812730f7ba7c25b` (85,353 bytes) |
+| Companion manifest sha256 | `61a36f9f304ff9bb9181e84163c2b6f14f9d9b4a6269d35f0c912ed6f10c3264` (285,782 bytes) |
+| Release asset | `nhs-v2` / `nhs.duckdb` |
 
 Two companion files forge wrote with the export sit beside this file, copied
 verbatim:
@@ -35,13 +33,14 @@ verbatim:
   layout). It is the only place the warehouse records its foreign-key-style
   links (`columns[].references`); the export declares no constraints.
 
-Known-good facts verified at copy time (2026-10-13): 31 tables;
-`dim_patient` 56,075 versions / 14,999 patients / 14,999 current
-(`valid_to IS NULL`) / 78 deceased; `[patient_id, valid_from]` has zero
-duplicates; as-of joins resolve 1:1 on all 9,322 bookings.
+Known-good facts verified at copy time (2026-12-24): 36 tables;
+`dim_patient` 51,209 versions / 15,359 patients / 15,359 current
+(`valid_to IS NULL`) / 76 deceased; `[patient_id, valid_from]` has zero
+duplicates; as-of joins resolve 1:1 on all 9,580 bookings.
 
-To regenerate: export the nhs bundle with forge at (or after) `183ae2f` using
-its `dimensional.yaml`. DuckDB files are not byte-reproducible across runs, so
-a regenerated warehouse gets a new sha256 and a new release tag — update
-`setup.sh` / `setup.bat` and this file, and re-verify the exercise track
-(`exercises/nhs/`) against the new data before publishing.
+To regenerate: `fabulexa-forge datasets get nhs` (it verifies the pack sha256
+above), then run the command above in the extracted directory. DuckDB files
+are not byte-reproducible across runs, so a regenerated warehouse gets a new
+sha256 and a new release tag — update `setup.sh` / `setup.bat` and this file,
+and re-verify the exercise track (`exercises/nhs/`) against the new data
+before publishing.

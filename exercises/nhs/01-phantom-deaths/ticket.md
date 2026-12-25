@@ -1,12 +1,12 @@
-# PACK-101 — Mortality disagrees with the death register (41 phantom deaths)
+# PACK-101 — Mortality disagrees with the death register (40 phantom deaths)
 
 **From:** Clinical governance
 **Severity:** High — board pack is wrong
 **Kind:** Bug, location known
 
 Since last sprint the pack's crude mortality has been running hot. The
-medical examiner's register records **78 in-hospital deaths** across
-2023–2025; summing the pack's `mortality_pct` numerators gives **119**.
+medical examiner's register records **76 in-hospital deaths** across
+2023–2025; summing the pack's `mortality_pct` numerators gives **116**.
 Rates are inflated in scattered months across the whole three years, and a
 month's deaths no longer line up with the month people actually died.
 

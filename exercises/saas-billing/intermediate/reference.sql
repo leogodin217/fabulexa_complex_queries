@@ -39,7 +39,7 @@ calendar_day as (
 -- the data so the query never carries a hardcoded end date.
 extract_end as (
     select max(calendar_day.month_start) as last_month
-    from fact_lifecycle_interval as lifecycle
+    from fact_company_status_history as lifecycle
     join calendar_day
         on calendar_day.date_key = lifecycle.started_date_key
 ),
@@ -47,16 +47,18 @@ extract_end as (
 -- ---------------------------------------------------------------- accounts
 
 -- One row per account with its plan terms and its billing span: from the
--- month it was provisioned through its churn month (the first dim_company
--- version in status 'churned'), or the end of the extract if it never
--- churned. The outer least() also clips a churn recorded after the extract.
+-- month it was provisioned through its cancellation month (the first
+-- dim_company version in status 'cancelling'; the company is 'cancelled'
+-- from 00:00 on the 1st after it), or the end of the extract if it never
+-- cancelled. The outer least() also clips a cancellation recorded after the
+-- extract.
 account as (
     select
         dim_account.account_id,
         dim_account.company_id,
         dim_account.created_at,
-        dim_account.addon_sso,
-        dim_account.addon_support,
+        dim_account.has_sso_addon,
+        dim_account.has_premium_support_addon,
         dim_plan_terms.trial_days,
         dim_plan_terms.included_units_per_seat,
         dim_plan_terms.credit_validity_days,
@@ -64,13 +66,13 @@ account as (
         least(
             coalesce(
                 (
-                    select min(churn_day.month_start)
+                    select min(cancel_day.month_start)
                     from dim_company
-                    join calendar_day as churn_day
-                        on churn_day.date = dim_company.valid_from
+                    join calendar_day as cancel_day
+                        on cancel_day.date_key = dim_company.valid_from_date_key
                     where
                         dim_company.company_id = dim_account.company_id
-                        and dim_company.status = 'churned'
+                        and dim_company.status = 'cancelling'
                 ),
                 extract_end.last_month
             ),
@@ -78,7 +80,7 @@ account as (
         ) as last_month
     from dim_account
     join dim_plan_terms
-        on dim_plan_terms.tier = dim_account.plan
+        on dim_plan_terms.plan = dim_account.plan
     join calendar_day
         on calendar_day.date_key = dim_account.created_date_key
     cross join extract_end
@@ -107,8 +109,8 @@ terms_as_of as materialized (
         billing_month.month_start,
         terms.seat_price,
         terms.pct_of_list_rate,
-        terms.term_commit,
-        terms.allowance_override
+        terms.committed_spend_usd,
+        terms.included_units_per_seat_override
     from billing_month
     join dim_account_terms as terms
         on terms.account_id = billing_month.account_id
@@ -121,11 +123,15 @@ terms_as_of as materialized (
 
 -- ---------------------------------------------------------------- 1-2 seats
 
--- Prorated seats: for every seat interval in state active or using that
--- overlaps the month, the days that fall inside the month, summed and
--- divided by the days in the month. Rounded to 6 decimals — the one
--- intermediate rounding the conventions allow. An account with no live seat
--- this month has no row here; seat_charge fills in the zero.
+-- Prorated seats: for every seat interval in state active that overlaps
+-- the month (a seat inside a usage session is still active here, and so is
+-- a cancelling company's seat until the company is cancelled), the days
+-- that fall inside the month, summed and divided by the days in the month.
+-- valid_from and valid_to are times and a seat-day is a calendar day, so
+-- date_diff counts the midnights between them, whatever the hour. Rounded
+-- to 6 decimals — the one intermediate rounding the conventions allow. An
+-- account with no live seat this month has no row here; seat_charge fills
+-- in the zero.
 billable_seats as (
     select
         billing_month.account_id,
@@ -143,7 +149,7 @@ billable_seats as (
         on dim_user.account_id = billing_month.account_id
     join dim_user_status as seat
         on seat.user_id = dim_user.user_id
-        and seat.status in ('active', 'using')
+        and seat.status = 'active'
         and seat.valid_from < billing_month.next_month_start
         and (seat.valid_to is null or seat.valid_to > billing_month.month_start)
     group by billing_month.account_id, billing_month.month_start, billing_month.days_in_month
@@ -196,7 +202,7 @@ metered_usage as (
             from dim_promotion
             where
                 dim_promotion.sku_id = usage_event.sku_id
-                and dim_promotion.kind = 'free_usage'
+                and dim_promotion.promotion_type = 'free_usage'
                 and dim_promotion.starts_at <= usage_event.occurred_at
                 and (dim_promotion.ends_at is null or usage_event.occurred_at < dim_promotion.ends_at)
         )
@@ -208,9 +214,8 @@ metered_usage as (
 -- The plan's included Core units per seat — or the account's negotiated
 -- override, as of month end — times this month's billable seats comes off
 -- Core volume, never below zero. Other SKUs pass through untouched. The join
--- to terms_as_of also drops usage outside the account's billed months (seats
--- still running while the company offboards), since it is built on
--- billing_month.
+-- to terms_as_of also holds usage to the account's billed months, since it
+-- is built on billing_month.
 net_usage as materialized (
     select
         metered_usage.account_id,
@@ -222,7 +227,7 @@ net_usage as materialized (
                 then greatest(
                     0,
                     metered_usage.volume
-                        - seat_charge.seats * coalesce(terms_as_of.allowance_override, account.included_units_per_seat)
+                        - seat_charge.seats * coalesce(terms_as_of.included_units_per_seat_override, account.included_units_per_seat)
                 )
                 else metered_usage.volume
             end
@@ -248,12 +253,16 @@ net_usage as materialized (
 -- rate (Workflow — a SKU with no ladder at all). custom_tier windows are
 -- dates, inclusive at both ends, so they are tested against the month's
 -- last day; dim_rate_tier windows are timestamps and use the SCD-2 rule.
+-- The two tables also write a band's bottom differently: a dim_rate_tier
+-- band covers the volume above its from_units, a custom_tier band starts at
+-- its from_units, one more than the top of the band below. units_below is
+-- the one meaning both take from here on: the volume that lies under the band.
 ladder as materialized (
     select
         net_usage.account_id,
         net_usage.month_start,
         net_usage.sku_id,
-        custom_tier.from_units,
+        greatest(custom_tier.from_units - 1, 0) as units_below,
         custom_tier.to_units,
         cast(custom_tier.rate as decimal(10,6)) as rate,
         custom_tier.pct_of_list
@@ -276,7 +285,7 @@ ladder as materialized (
         net_usage.account_id,
         net_usage.month_start,
         net_usage.sku_id,
-        rate_tier.from_units,
+        rate_tier.from_units as units_below,
         rate_tier.to_units,
         cast(rate_tier.rate as decimal(10,6)),
         null
@@ -310,7 +319,7 @@ ladder as materialized (
         net_usage.account_id,
         net_usage.month_start,
         net_usage.sku_id,
-        0,
+        0 as units_below,
         null,
         cast(dim_sku.standard_rate as decimal(10,6)),
         null
@@ -348,7 +357,7 @@ ladder as materialized (
 
 -- Units in each band × the band's unit price, summed per (account, SKU,
 -- month). Bands are continuous with an inclusive top, so a band holds
--- least(net_volume, to_units) − (from_units − 1) units; a null to_units is
+-- least(net_volume, to_units) − units_below units; a null to_units is
 -- open-ended. A custom band priced as pct_of_list is units × list × pct and
 -- is not discounted again; every other band is multiplied by the account's
 -- negotiated pct_of_list_rate (stage 7). Volume no band covers is not rated.
@@ -362,7 +371,7 @@ rated_usage as (
                 greatest(
                     0,
                     least(net_usage.net_volume, coalesce(ladder.to_units, net_usage.net_volume))
-                        - greatest(ladder.from_units - 1, 0)
+                        - ladder.units_below
                 )
             as decimal(18,6))
             * cast(
@@ -406,8 +415,8 @@ addon_charge as (
         billing_month.account_id,
         billing_month.month_start,
         cast(
-            case when account.addon_sso = 'yes' then sso.flat_fee else 0 end
-            + case when account.addon_support = 'yes' then support.flat_fee else 0 end
+            case when account.has_sso_addon = 'yes' then sso.flat_fee else 0 end
+            + case when account.has_premium_support_addon = 'yes' then support.flat_fee else 0 end
         as decimal(28,14)) as addon_charge
     from billing_month
     join account

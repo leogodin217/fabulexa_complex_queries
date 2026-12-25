@@ -21,8 +21,9 @@ say the rules do not cover it.
 ## The rules you enforce
 
 One invoice per account per calendar month, from the month the account was
-provisioned through the month its company churned, inclusive. Nothing after
-the churn month, including usage from seats still offboarding.
+provisioned through the month its company churned, inclusive. A company that
+cancels on the 5th is billed to the end of that month, seats and usage
+included. Nothing after the churn month.
 
 **Everything as of month end.** Seat price, usage discount, Core allowance
 and the published ladder are read as they stood at the last instant of the
@@ -46,9 +47,10 @@ Example 1.
 3. Core only: subtract the allowance, live seats × units per seat (the
    negotiated override if the account has one, else the plan's 40 / 75 /
    100). Floor at zero. Unused allowance does not carry. Example 3.
-4. Walk the ladder. Bands are cumulative within the month and inclusive at
-   both ends. Units in a band = min(net volume, band top) − (band bottom −
-   1), floored at zero. A product with no ladder (Workflow) rates every unit
+4. Walk the ladder. Bands are cumulative within the month, and a band's top
+   unit belongs to it. Units in a band = min(net volume, band top) − the
+   units below the band, floored at zero. The 5,001–25,000 band has 5,000
+   units below it. A product with no ladder (Workflow) rates every unit
    at its list rate. Example 4.
 5. Multiply the rated amount by the account's percent of list.
 
@@ -69,8 +71,9 @@ units in the gap are not charged. It is a contract defect, not a billing one.
 **Add-ons.** SSO $150, Premium Support $500, every billed month the account
 subscribes. Never prorated, never discounted, never drawn from a commitment.
 
-**Commitments.** A term starts at each review whose commitment is positive
-and different from the previous one. It ends where the next such review
+**Commitments.** An account that signs up with a commitment starts its first
+term that day. After that a term starts at each review whose commitment is
+positive and different from the previous one. It ends where the next such review
 starts. Commit billed = the commitment, in the month the term starts. The
 month's term is the one in force at month end. Commit drawn = the smaller of
 this month's usage charge and what is left of the term's commitment after
