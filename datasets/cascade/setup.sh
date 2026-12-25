@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 
 TAG=cascade-v1
 ASSET=cascade.duckdb
-SHA256=fb9b24ce199db1b1f0a8e52f5f81f1f68dd0e92214314ae46049d96d48af15ec
+SHA256=de12a2e201f7dc81fafbd580ef065057007809c7367fc2e80c9a8cf55802502a
 URL="https://github.com/leogodin217/fabulexa_complex_queries/releases/download/$TAG/$ASSET"
 OUT=warehouse.duckdb
 

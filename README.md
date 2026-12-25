@@ -87,7 +87,7 @@ In short, this isn't a product. It is a resource with an ecosystem of resources 
 The first exercise, for newer learners:
 
 ```bash
-datasets/cascade/setup.sh                            # downloads warehouse.duckdb (~32 MB) and verifies it
+datasets/cascade/setup.sh                            # downloads warehouse.duckdb (~33 MB) and verifies it
 # read exercises/cascade/01-the-sales-review/ticket.md and write your query in my_query.sql beside it
 scripts/check-answer.sh cascade 01                   # says what is right and what is not
 ```

@@ -136,12 +136,8 @@ Questions to try, two for each level. None of the answers is on this page.
 - A table ending in `_status` or `_stage` is a **process**: one row for each
   step of each order, case or job, `began_at` to `ended_at`.
 - `_cents` is money in whole cents. `_at`, `_from` and `_to` are Portland
-  local time, without a zone, so the difference of two of them is an hour off
-  when a change of the clock falls between: for 3,676 of the 18,392 bills,
-  `dim_invoice.due_at` less `issued_at` is an hour more or less than the
-  customer's terms (30 days reads 29 days 23 hours across November's change).
-  `_date_key` joins `dim_date.date_key`. A length of time ends in its unit,
-  `_days` or `_hours`.
+  local time, without a zone. `_date_key` joins `dim_date.date_key`. A length of
+  time ends in its unit, `_days` or `_hours`.
 
 ### Reading a process
 
@@ -179,38 +175,13 @@ Result:
 | awaiting_payment | 2026-02-20 04:13 | 486.5 |
 | paid | 2026-03-12 10:41 | NULL |
 
-The last status never ends, so its hours are empty. `picking`, `being_packed` and
-`packed` come twice: take the first or the last on purpose, never by chance.
+The last status never ends, so its hours are empty. The funnel, the bills, the cases,
+the jobs, the machines and the boxes have the same kind of table, and it reads the same
+way.
 
 A report about orders wants the opposite shape: one row an order and a column
 a milestone, some empty until the day comes. That is an accumulating snapshot,
-and it is yours to build:
-
-```sql
--- on the dimensional.yaml export
-SELECT o.order_id,
-       strftime(o.placed_at, '%m-%d') AS placed,
-       strftime(min(s.began_at) FILTER (WHERE s.status = 'picking'), '%m-%d') AS first_picked,
-       strftime(max(s.began_at) FILTER (WHERE s.status = 'out_for_delivery'), '%m-%d') AS last_box_left,
-       strftime(max(s.began_at) FILTER (WHERE s.status = 'delivered'), '%m-%d') AS all_there,
-       strftime(max(s.began_at) FILTER (WHERE s.status = 'paid'), '%m-%d') AS paid
-FROM dim_order o
-JOIN fact_order_status s ON s.order_id = o.order_id
-WHERE o.order_id IN ('SO-222766', 'SO-222767', 'SO-222768')
-GROUP BY o.order_id, o.placed_at
-ORDER BY o.order_id;
-```
-
-Result:
-
-| order_id | placed | first_picked | last_box_left | all_there | paid |
-|---|---|---|---|---|---|
-| SO-222766 | 02-09 | 02-09 | 02-09 | 02-10 | 02-24 |
-| SO-222767 | 02-09 | 02-09 | 02-18 | 02-18 | 03-12 |
-| SO-222768 | 02-09 | 02-09 | 02-09 | 02-10 | 04-07 |
-
-The funnel, the bills, the cases, the jobs, the machines and the boxes have the same
-kind of table, and it reads the same way.
+and it is yours to build.
 
 A repair crosses two departments, support and field service. This follows one from
 the customer's call to the part that was fitted:
@@ -239,355 +210,6 @@ Result:
 | CS-031381 | Basalt & Bean | Dunmere Works two-group | 1 | Carmen Villasenor | part_needed | NULL |
 | CS-031381 | Basalt & Bean | Dunmere Works two-group | 2 | Nate Ostrander | done | Group head gasket, 8.5 mm |
 
-### When a value is emptied
-
-Most columns here fill up and stay filled. Two facts of this company end, and the
-data says so by emptying the value again. A third is empty from the start, on an
-order placed while its customer has no representative:
-
-- **A customer without a representative.** When a representative leaves, their
-  customers have nobody until a colleague takes them over, usually some two and a
-  half days, over a weekend. Once an account is closed, nobody looks after it any more.
-- **An order without a representative.** An order placed in those days names
-  nobody in `dim_order.sales_rep_id`, and stays that way.
-- **A hold that is over.** `dim_order.hold_reason` says why an order is held, and
-  only while it is held.
-
-An empty cell of these is an answer: *nobody*, *not held*. It is not a value
-somebody forgot, and functions made to skip gaps give wrong answers here. In
-`fact_account_owner` such a period has a row of its own:
-
-```sql
--- on the dimensional.yaml export
-SELECT o.account_id, e.name AS representative,
-       strftime(o.owned_from, '%Y-%m-%d %H:%M') AS owned_from,
-       strftime(o.owned_to, '%Y-%m-%d %H:%M') AS owned_to
-FROM fact_account_owner o
-LEFT JOIN dim_employee e ON e.employee_id = o.employee_id
-WHERE o.account_id = 'C-1559'
-ORDER BY o.owned_from;
-```
-
-Result:
-
-| account_id | representative | owned_from | owned_to |
-|---|---|---|---|
-| C-1559 | Marcus Tillery | 2026-07-08 10:10 | 2026-09-11 23:30 |
-| C-1559 | NULL | 2026-09-11 23:30 | 2026-09-14 09:59 |
-| C-1559 | Heather Stroud | 2026-09-14 09:59 | 2026-11-16 10:42 |
-| C-1559 | Piotr Zielonka | 2026-11-16 10:42 | NULL |
-
-Six ways to get it wrong, each with the query that gets it right.
-
-**1. "The latest value" that skips empty ones.** `arg_max`, `max_by` and
-`last_value(... IGNORE NULLS)` pass over the empty period and give a representative
-to customers who have none. The row whose period holds the instant is right:
-
-```sql
--- on the dimensional.yaml export
-WITH skips AS (
-    SELECT account_id, arg_max(employee_id, owned_from) AS employee_id
-    FROM fact_account_owner
-    GROUP BY account_id
-), holds AS (
-    SELECT account_id, employee_id
-    FROM fact_account_owner
-    WHERE owned_to IS NULL
-)
-SELECT 'arg_max' AS query, count(*) FILTER (WHERE employee_id IS NULL) AS without_a_representative FROM skips
-UNION ALL
-SELECT 'the period that has not ended', count(*) FILTER (WHERE employee_id IS NULL) FROM holds;
-```
-
-Result:
-
-| query | without_a_representative |
-|---|---:|
-| arg_max | 0 |
-| the period that has not ended | 10 |
-
-**2. An `ASOF` join, on an older DuckDB.** At noon on Saturday 2026-09-12 nobody
-looked after customer C-1559. DuckDB 1.3 answers with the old representative when the table
-on the left is small; DuckDB 1.4 is right. A join on both ends of the
-period is right on every version and in every database:
-
-```sql
--- on the dimensional.yaml export
-WITH asked AS (
-    SELECT 'C-1559' AS account_id, TIMESTAMP '2026-09-12 12:00:00' AS asked_at
-)
-SELECT a.account_id, o.owned_from IS NOT NULL AS period_found, o.employee_id
-FROM asked a
-LEFT JOIN fact_account_owner o
-       ON o.account_id = a.account_id
-      AND o.owned_from <= a.asked_at
-      AND (a.asked_at < o.owned_to OR o.owned_to IS NULL);
-```
-
-Result:
-
-| account_id | period_found | employee_id |
-|---|---|---|
-| C-1559 | true | NULL |
-
-**3. Dropping the empty rows before a window function.** Without them, `LEAD`
-runs each representative's time on to the next one's start, through the days
-nobody was there. Let the window see every row, or use `owned_to`, and filter
-afterwards:
-
-```sql
--- on the dimensional.yaml export
-WITH dropped AS (
-    SELECT account_id, owned_from,
-           lead(owned_from) OVER (PARTITION BY account_id ORDER BY owned_from) AS next_from
-    FROM fact_account_owner
-    WHERE employee_id IS NOT NULL
-)
-SELECT count(*) AS periods_too_long,
-       round(sum(epoch(d.next_from - o.owned_to)) / 86400) AS days_too_many
-FROM dropped d
-JOIN fact_account_owner o USING (account_id, owned_from)
-WHERE d.next_from > o.owned_to;
-```
-
-Result:
-
-| periods_too_long | days_too_many |
-|---:|---:|
-| 134 | 392 |
-
-**4. Going through the customer for the representative of an order.**
-`dim_account.sales_rep_id` is who looks after the customer now. For a closed account that is
-nobody, and its orders of last year lose theirs too. The order has its own:
-
-```sql
--- on the dimensional.yaml export
-SELECT count(*) FILTER (WHERE a.sales_rep_id IS NULL) AS nobody_by_the_customer,
-       count(*) FILTER (WHERE o.sales_rep_id IS NULL) AS nobody_by_the_order,
-       count(*) FILTER (WHERE a.sales_rep_id <> o.sales_rep_id) AS somebody_else
-FROM dim_order o
-JOIN dim_account a ON a.account_id = o.account_id;
-```
-
-Result:
-
-| nobody_by_the_customer | nobody_by_the_order | somebody_else |
-|---:|---:|---:|
-| 227 | 20 | 2,586 |
-
-**5. An inner join to the representative.** It drops the orders without
-one, and the lines of the report no longer add up to its total. Keep a line for
-them:
-
-```sql
--- on the dimensional.yaml export
-SELECT coalesce(e.name, 'nobody') AS representative, count(*) AS orders
-FROM dim_order o
-LEFT JOIN dim_employee e ON e.employee_id = o.sales_rep_id
-GROUP BY ALL
-ORDER BY orders
-LIMIT 3;
-```
-
-Result:
-
-| representative | orders |
-|---|---:|
-| Tobias Renner | 4 |
-| nobody | 20 |
-| Luis Carranza | 82 |
-
-**6. Asking today's column about the past.** `dim_order.hold_reason` is filled on
-the orders held now. Every hold there ever was is in `fact_credit_hold`:
-
-```sql
--- on the dimensional.yaml export
-SELECT (SELECT count(*) FROM dim_order WHERE hold_reason IS NOT NULL) AS held_now,
-       (SELECT count(*) FROM fact_credit_hold) AS holds,
-       (SELECT count(*) FROM fact_credit_hold WHERE held_to IS NOT NULL) AS over_again;
-```
-
-Result:
-
-| held_now | holds | over_again |
-|---:|---:|---:|
-| 5 | 345 | 340 |
-
-If you were given a copy of this data with mistakes planted in it, an empty
-cell may be either: an answer, or a value somebody lost. The period tables tell
-most of them apart, and the list of planted mistakes the rest.
-
-### Other traps
-
-- **A step that took no time has no row.** An order that finds a picker free is
-  never seen waiting for one. The average of the waits that have a row is the
-  average of those who waited; count the others as zero:
-
-  ```sql
-  -- on the dimensional.yaml export
-  WITH waits AS (
-      SELECT order_id, sum(epoch(ended_at - began_at)) / 3600 AS hours
-      FROM fact_order_status
-      WHERE status = 'released_to_warehouse' AND ended_at IS NOT NULL
-      GROUP BY order_id
-  ), picked AS (
-      SELECT DISTINCT order_id FROM fact_order_status WHERE status = 'picking'
-  )
-  SELECT count(*) AS picked_orders, count(w.hours) AS with_a_wait,
-         round(avg(w.hours), 1) AS average_of_the_waits,
-         round(avg(coalesce(w.hours, 0)), 1) AS average_of_the_orders
-  FROM picked p LEFT JOIN waits w USING (order_id);
-  ```
-
-  Result:
-
-  | picked_orders | with_a_wait | average_of_the_waits | average_of_the_orders |
-  |---:|---:|---:|---:|
-  | 18,162 | 10,912 | 5.7 | 3.4 |
-- **Three processes in one table.** `fact_invoice_status` follows every bill
-  three times: the money (`collection`), its age (`aging`) and the reminders
-  (`dunning`). Without `WHERE process = ...` every bill counts three times:
-
-  ```sql
-  -- on the dimensional.yaml export
-  SELECT process, count(*) AS status_rows, count(DISTINCT invoice_id) AS bills
-  FROM fact_invoice_status
-  GROUP BY process
-  ORDER BY process;
-  ```
-
-  Result:
-
-  | process | status_rows | bills |
-  |---|---:|---:|
-  | aging | 42,394 | 18,392 |
-  | collection | 90,553 | 18,392 |
-  | dunning | 61,458 | 18,392 |
-- **A step can come more than once.** A customer who wants something else gets a
-  new quote, so the funnel counts opportunities, not rows:
-
-  ```sql
-  -- on the dimensional.yaml export
-  SELECT count(*) AS quotes_sent, count(DISTINCT opportunity_id) AS opportunities
-  FROM fact_opportunity_stage
-  WHERE status = 'quote_sent';
-  ```
-
-  Result:
-
-  | quotes_sent | opportunities |
-  |---:|---:|
-  | 1,238 | 1,008 |
-- **A key to a version table finds every version.** Joined on `account_id`
-  alone, `dim_account_terms` repeats the orders of each customer whose tier or limit
-  changed. Take the version of the day:
-
-  ```sql
-  -- on the dimensional.yaml export
-  SELECT count(*) AS orders,
-         (SELECT count(*) FROM dim_order JOIN dim_account_terms USING (account_id)) AS on_the_key_alone,
-         count(t.tier) AS with_the_version_of_the_day
-  FROM dim_order o
-  LEFT JOIN dim_account_terms t
-         ON t.account_id = o.account_id
-        AND t.valid_from <= o.placed_at
-        AND (o.placed_at < t.valid_to OR t.valid_to IS NULL);
-  ```
-
-  Result:
-
-  | orders | on_the_key_alone | with_the_version_of_the_day |
-  |---:|---:|---:|
-  | 18,243 | 20,310 | 18,243 |
-
-  The same goes for `dim_policy`: judge a case or a bill by the policy that stood
-  that day, not by the one that stands now. A target in it is a length of time and
-  no more: whether nights and weekends count is not written down, so decide, and
-  say which you took.
-- **Payments and bills are many to many.** One payment covers several bills
-  and one bill may take two payments. `dim_payment.amount_cents` is the whole
-  payment, so joined to its bills it counts once for each of them. Behind that
-  join, add up `fact_payment_application.amount_applied_cents`:
-
-  ```sql
-  -- on the dimensional.yaml export
-  SELECT (SELECT sum(amount_cents) FROM dim_payment) / 100 AS paid,
-         sum(p.amount_cents) / 100 AS counted_again,
-         sum(x.amount_applied_cents) / 100 AS applied
-  FROM fact_payment_application x
-  JOIN dim_payment p ON p.payment_id = x.payment_id;
-  ```
-
-  Result:
-
-  | paid | counted_again | applied |
-  |---:|---:|---:|
-  | 9,618,597.5 | 19,532,260.5 | 9,618,597.5 |
-
-  The same happens with `dim_order.amount_cents` behind a join to
-  `fact_order_line`: there, add up `line_amount_cents`.
-- **What was ordered is not what was billed.** An order that was called off has lines
-  and an amount, and no bill; one still in the warehouse has none yet:
-
-  ```sql
-  -- on the dimensional.yaml export
-  SELECT o.status, count(*) AS orders, sum(o.amount_cents) / 100 AS goods
-  FROM dim_order o
-  WHERE NOT EXISTS (SELECT 1 FROM dim_invoice i WHERE i.order_id = o.order_id)
-  GROUP BY o.status
-  ORDER BY orders DESC;
-  ```
-
-  Result:
-
-  | status | orders | goods |
-  |---|---:|---:|
-  | cancelled_before_pick | 73 | 38,217 |
-  | awaiting_stock | 24 | 14,408.5 |
-  | packed | 8 | 3,977 |
-  | on_credit_hold | 5 | 3,998.5 |
-  | released_to_warehouse | 3 | 1,458 |
-- **Bills from before the data begins** were carried over as one sum. They have an
-  amount, but no order and no lines, and an inner join to either loses them:
-
-  ```sql
-  -- on the dimensional.yaml export
-  SELECT order_id IS NULL AS carried_over, count(*) AS bills, sum(amount_cents) / 100 AS amount
-  FROM dim_invoice
-  GROUP BY 1
-  ORDER BY 1;
-  ```
-
-  Result:
-
-  | carried_over | bills | amount |
-  |---|---:|---:|
-  | false | 18,130 | 11,178,725 |
-  | true | 262 | 144,786.5 |
-- **An amount here is the settled one.** A customer whose order is too small for
-  free delivery may add something to it: one order in eight grows this way in its
-  first hour, before anything is picked. These tables have what each order came
-  to. The systems this warehouse is filled from recorded the steps as well.
-- **One table, two meanings.** `dim_product` has two keys to
-  `dim_product_category`, `dim_support_case` three to `dim_employee`, and `dim_employee` and `dim_place` point at
-  themselves. Join once for each, under its own alias.
-- **The data ends in the middle of things.** On the last day orders are on
-  the road, bills are open and cases wait. An empty `ended_at` or `valid_to`
-  means "still so on 2026-12-31", and a rate over the last weeks counts
-  things that had no time to finish.
-- **Clocks change.** Times are Portland's, and the clock goes back an hour on
-  2025-11-02 and 2026-11-01 and forward on 2026-03-08. A stretch across one of those
-  nights comes out an hour short or long.
-- **One visit is not always a finished job.** A job with a single row in
-  `fact_visit` may have ended with the machine beyond repair, or may still wait for a
-  part. `fact_visit.outcome` says which.
-- **A seat says which team.** `fact_shift_cover` has everybody's missed shifts in one table. Seats
-  in `fact_shift_cover.shift_line` begin with their team, `field_` for the
-  technicians, and `dim_employee.work_queue` has the team of a person.
-- **A shift that is `held` was not always worked.** It says the hour came.
-  Who was missing is in `fact_shift_cover`; a seat between two holders has shifts
-  and no person.
-
 ### What is not here
 
 Repairs, installations, yearly checks and the renewal of service plans are
@@ -597,6 +219,10 @@ its quote. What you can work out is left to you: what a customer owes on a given
 day, how long a bill took to be paid, how late a box was. The amounts that are
 stored stand on a document: a line, an order, a bill, a payment, a statement's
 closing balance, a reminder.
+
+Where this data is easy to misread is not here either: that is on `README-traps.md`, a
+page for teachers and for anybody who uses the data without exercises, which lies beside
+`dimensional.yaml` in the dataset's download.
 
 ## How to read these tables
 
@@ -746,7 +372,7 @@ One customer: a business that buys from Cascade on account. One row a customer, 
   - `thursday`: Thursdays.
   - `friday`: Fridays.
   - `month_end`: One run a month, on its last business day.
-- `sales_rep_id` (VARCHAR, joins `dim_employee.employee_id`): The representative who looks after the customer now. Empty on a customer nobody looks after: an account that is closed, or one whose representative has left and nobody has taken over yet. An inner join to `dim_employee` drops those customers.
+- `sales_rep_id` (VARCHAR, joins `dim_employee.employee_id`): The representative who looks after the customer now. Empty on a customer nobody looks after: an account that is closed, or one whose representative has left and nobody has taken over yet.
 - `won_by_opportunity_id` (BIGINT, joins `dim_opportunity.opportunity_id`): The opportunity that won the customer; empty on customers from before 2025-10-01.
 - `billing_contact_id` (BIGINT, joins `dim_contact.contact_id`): Who there gets the bills, statements and reminders.
 - `daily_contact_id` (BIGINT, joins `dim_contact.contact_id`): Who runs the place day to day, and gets in touch when a machine fails.
@@ -759,7 +385,7 @@ One section of the catalog.
 - `product_category_id` (BIGINT): The section's number.
 - `name` (VARCHAR): The section's name.
 - `serviceable` (BOOLEAN): Whether Cascade installs and repairs what is sold here.
-- `cannot_wait` (BOOLEAN): Whether a café has to close, or throw food away, when one of these stops.
+- `is_critical` (BOOLEAN): Whether a café has to close, or throw food away, when one of these stops.
 - `kept_in` (VARCHAR): The kind of place at a site where it stands; empty on what is not a machine.
   - `counter`: Behind the counter, where it is used.
   - `back_room`: Out of sight, in the back room or the kitchen.
@@ -773,7 +399,7 @@ One thing in the catalog: a machine, a part, a case of cups or a service plan.
 - `product_category_id` (BIGINT, joins `dim_product_category.product_category_id`): Which `dim_product_category` this row belongs to; NULL when there is none in that table.
 - `maker` (VARCHAR): Who makes it; Generic for parts that fit many makers' machines.
 - `product_line` (VARCHAR): The maker's product line; empty where it has none.
-- `fits_category_id` (BIGINT, joins `dim_product_category.product_category_id`): The kind of machine a part is for, or a service plan covers; empty on a few generic parts and on everything else. A second key to the same table: join `dim_product_category` once for each.
+- `fits_category_id` (BIGINT, joins `dim_product_category.product_category_id`): The kind of machine a part is for, or a service plan covers; empty on a few generic parts and on everything else. A second key to the same table.
 - `list_price_cents` (BIGINT): The catalog price of one now, in cents. Earlier prices are in `dim_product_price`; what a customer paid is on `fact_order_line`. [cents]
 
 ### dim_order
@@ -900,7 +526,7 @@ One chance of a sale, from the first call or message to a yes, a no or silence. 
 - `opened_at` (TIMESTAMP): When it came in.
 - `opened_date_key` (INTEGER, joins `dim_date.date_key`): The day of `opened_at`, as `yyyymmdd`.
 - `business_name` (VARCHAR): Whom it is with, customer or not.
-- `business_type` (VARCHAR): What kind of business it is.
+- `account_type` (VARCHAR): What kind of business it is.
   - `café`: A café or coffee bar.
   - `roaster`: Roasts its own coffee and sells it.
   - `bakery-café`: A bakery with a counter for coffee.
@@ -1043,7 +669,7 @@ Who looked after a customer, and from when to when. A period with no employee_id
 
 ### dim_policy
 
-One version of one company policy, for as long as it stood. Five policies share the table, so a column is empty on the policies it does not belong to. Read a policy as it was on the day of the thing you judge by it.
+One version of one company policy, for as long as it stood. Five policies share the table, so a column is empty on the policies it does not belong to.
 
 One row per version, from `valid_from` until `valid_to` (NULL on the latest).
 
@@ -1071,9 +697,9 @@ One row per version, from `valid_from` until `valid_to` (NULL on the latest).
 - `free_delivery_minimum_cents` (BIGINT): Orders of at least this amount, in cents, are delivered free. [cents]
 - `delivery_charge_cents` (BIGINT): What the delivery of a smaller order costs the customer, in cents. [cents]
 - `quote_validity_days` (BIGINT): How long a quote stays open, in days. [days]
-- `low_arrival_window_days` (BIGINT): How soon a technician is promised on a low-priority job, in days. [days]
-- `normal_arrival_window_days` (BIGINT): How soon a technician is promised on a normal-priority job, in days. [days]
-- `priority_arrival_window_days` (BIGINT): How soon a technician is promised on a priority job, in days. [days]
+- `low_arrival_target_days` (BIGINT): How soon a technician is promised on a low-priority job, in days. [days]
+- `normal_arrival_target_days` (BIGINT): How soon a technician is promised on a normal-priority job, in days. [days]
+- `priority_arrival_target_days` (BIGINT): How soon a technician is promised on a priority job, in days. [days]
 - `field_shift_hours` (BIGINT): Length of a field technician's shift. [hours]
 - `valid_from` (TIMESTAMP): When this version came into force; the first version of every policy begins with the data.
 - `valid_to` (TIMESTAMP): When the next version came into force; empty on the version that stands now.
@@ -1212,7 +838,7 @@ One bill to a customer, as it stands at the end of the data: for an order, raise
 - `due_date_key` (INTEGER, joins `dim_date.date_key`): The day of `due_at`, as `yyyymmdd`.
 - `amount_cents` (BIGINT): What it comes to, in cents: its lines and the delivery charge. [cents]
 - `delivery_charge_cents` (BIGINT): What it charges for delivery, in cents, beside its lines. [cents]
-- `balance_cents` (BIGINT): What is still owed on it now, in cents. Falls when a payment is posted, a credit note is written or the bill is written off. [cents]
+- `balance_cents` (BIGINT): What is still owed on it now, in cents. [cents]
 - `aging_bucket_days` (BIGINT): Which 15-day step of lateness it was in (0, 15, 30, ...), the last night the bill was looked at. It stands still once nothing is owed, so a paid bill keeps its last step; how late a bill really is runs from due_at. [days]
 - `status` (VARCHAR): Where the bill stands now.
   - `being_written`: The bill is being added up and put on the customer's account, on the terms of the day.
@@ -1229,7 +855,7 @@ One bill to a customer, as it stands at the end of the data: for an order, raise
 
 ### fact_invoice_line
 
-One product on a bill. An order is on one bill and a line keeps its number, so order_id and line_number find the same line in `fact_order_line`. Orders that were called off, or whose last box has not left, have no bill yet, and bills carried over from before 2025-10-01 have no lines.
+One product on a bill. An order is on one bill and a line keeps its number, so order_id and line_number find the same line in `fact_order_line`. Bills carried over from before 2025-10-01 have no lines.
 
 - `invoice_id` (VARCHAR, joins `dim_invoice.invoice_id`): Which `dim_invoice` this row belongs to; NULL when there is none in that table.
 - `line_number` (BIGINT): Its place on the bill, from 1; the same as on the order.
@@ -1243,7 +869,7 @@ One product on a bill. An order is on one bill and a line keeps its number, so o
 
 ### fact_invoice_status
 
-One status of one bill in one of three processes that run side by side: collection (the money), aging (in its terms or past due) and dunning (the reminders). Keep one process, or a bill is counted three times.
+One status of one bill in one of three processes that run side by side: collection (the money), aging (in its terms or past due) and dunning (the reminders).
 
 - `invoice_id` (VARCHAR, joins `dim_invoice.invoice_id`): Which `dim_invoice` this row belongs to; NULL when there is none in that table.
 - `process` (VARCHAR): Which of the three processes the row belongs to.
@@ -1296,7 +922,7 @@ One payment from a customer: a bank transfer, a card payment or a check. It may 
 
 ### fact_payment_application
 
-How much of one payment went to one bill. A payment may cover several bills, and a bill may take two payments.
+How much of one payment went to one bill.
 
 - `payment_id` (BIGINT, joins `dim_payment.payment_id`): Which `dim_payment` this row belongs to; NULL when there is none in that table.
 - `invoice_id` (VARCHAR, joins `dim_invoice.invoice_id`): Which `dim_invoice` this row belongs to; NULL when there is none in that table.
@@ -1399,7 +1025,7 @@ One thing a customer turned to support about, about an order or about a machine,
 - `technician_id` (VARCHAR, joins `dim_employee.employee_id`): The technician who did that job; empty until the job is done.
 - `on_call_technician_id` (VARCHAR, joins `dim_employee.employee_id`): The technician who rang the customer back because nobody of the pod was in; empty on every other case.
 - `conversation_id` (BIGINT, joins `dim_conversation.conversation_id`): The conversation it is dealt with in.
-- `delivery_charge_taken_off` (BOOLEAN): Whether support agreed to take the delivery charge off the bill.
+- `delivery_charge_waived` (BOOLEAN): Whether support agreed to take the delivery charge off the bill.
 - `status` (VARCHAR): Where the case stands now.
   - `case_opened`: The ticket is in and dealt to an agent, with a copy to somebody whose work it is about. It is read and sorted in support's hours.
   - `nobody_at_the_desk`: A machine that cannot wait has stopped while nobody who deals with machines is at the support desk; the call goes to whoever answers first, a technician at work or on call, or the desk.
@@ -1586,7 +1212,7 @@ One job for a technician at a customer's site: putting in a machine, mending one
 - `logged_at` (TIMESTAMP): When the job was written up.
 - `logged_date_key` (INTEGER, joins `dim_date.date_key`): The day of `logged_at`, as `yyyymmdd`.
 - `promised_by` (TIMESTAMP): When the customer was told a technician would be there at the latest. It moves when a missing part comes in, so this is the last promise.
-- `asks_team` (VARCHAR): The technicians who are asked to do it, as in `dim_employee.work_queue`: those of the machine's own territory, or of the next one when they cannot get to it in time. Values: `front_office`, `sales_metro`, `sales_valley`, `sales_coast_gorge`, `sales_central_south`, `dispatch_desk`, `ar_desk`, `credit_desk`, `payroll_desk`, `people_desk`, `support_senior`, `support_pod_a`, `support_pod_b`, `field_metro`, `field_valley`, `field_coast_gorge`, `field_central_south`, `warehouse_receiving`, `warehouse_pick`, `warehouse_pack`, `warehouse_shipping`.
+- `assigned_team` (VARCHAR): The technicians who are asked to do it, as in `dim_employee.work_queue`: those of the machine's own territory, or of the next one when they cannot get to it in time. Values: `front_office`, `sales_metro`, `sales_valley`, `sales_coast_gorge`, `sales_central_south`, `dispatch_desk`, `ar_desk`, `credit_desk`, `payroll_desk`, `people_desk`, `support_senior`, `support_pod_a`, `support_pod_b`, `field_metro`, `field_valley`, `field_coast_gorge`, `field_central_south`, `warehouse_receiving`, `warehouse_pick`, `warehouse_pack`, `warehouse_shipping`.
 - `technician_id` (VARCHAR, joins `dim_employee.employee_id`): The technician who has it, or had it last; empty until one gets it.
 - `dispatcher_id` (VARCHAR, joins `dim_employee.employee_id`): The dispatcher the technician last talked to on the radio; empty when nobody was on the desk, and until a technician sets out.
 - `needs_product_id` (BIGINT, joins `dim_product.product_id`): The part that was not on the truck and had to be ordered for a second visit; empty when there was none.

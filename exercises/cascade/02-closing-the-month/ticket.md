@@ -9,7 +9,7 @@
 > On Monday the 18th our accountant comes in to check our accounts with me.
 > Before then I want to close three months: July, August and September 2026. Most
 > of those bills have been paid by now. I need to see how much is still open, and
-> that nothing got lost on the way.
+> that no bill was forgotten.
 >
 > Can you make me a report with one line for each month, and these amounts:
 >

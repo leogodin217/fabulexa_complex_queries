@@ -64,7 +64,9 @@ missing/unexpected). Consequences:
   any change to a reference query must be reflected here and vice versa.
 - `datasets/<dataset>/README.md` and `<dataset>-dimensional-manifest.json` — data
   dictionary, business spec and machine-readable manifest (column `references`), written
-  by fabulexa-forge's export and copied verbatim. Do not edit by hand.
+  by fabulexa-forge's export and copied verbatim. Do not edit by hand. Cascade's names a
+  `README-traps.md` that lies in the dataset pack: it holds answers, for teachers. Never copy
+  it here, and point no learner to it.
 - `datasets/<dataset>/PROVENANCE.md` — source pack, producer version, digests, release tag.
   Regenerating a warehouse produces a new sha256, which must be updated in `setup.sh`
   (`SHA256`, `TAG`) and here.

@@ -27,7 +27,7 @@ about the tables stays useful.
    version 1.3 or newer. `duckdb --version` shows which one you have.
 2. Get this repo, and open a terminal in its top folder. Run every command
    from there.
-3. Get the data (about 32 MB):
+3. Get the data (about 33 MB):
 
    ```bash
    datasets/cascade/setup.sh
@@ -48,6 +48,11 @@ Now type a query and end it with a semicolon. These two are good first ones:
 describe dim_order;                -- the columns of a table
 select * from dim_order limit 5;   -- a few of its rows
 ```
+
+What the tables and their columns mean is in the
+[data dictionary](../../datasets/cascade/README.md#tables). It is a long page: look
+things up in it when you need them, and leave the rest. It names a few files that are
+not in this repo. You do not need them.
 
 `.quit` takes you out. If you like a window with buttons better, a free tool
 such as [DBeaver](https://dbeaver.io/) can open the same file.

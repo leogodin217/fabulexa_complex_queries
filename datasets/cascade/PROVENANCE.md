@@ -7,15 +7,15 @@ a release asset of this repo so learners need no Python to obtain it.
 
 | Field | Value |
 |---|---|
-| Source pack | `cascade-coffee-supply.tar.gz` from forge release `datasets-v12` |
-| Source pack sha256 | `fc54e7ef9c3a176c985936843a450c35bbb56b94981482c939806cc2e710e3ca` (79,854,713 bytes) |
-| Producer | fabulexa-forge, `main` @ `7b37190a` |
+| Source pack | `cascade-coffee-supply.tar.gz` from forge release `datasets-v13` |
+| Source pack sha256 | `0f672e6031b5c491a54548275e921152c7b89ba9e65954ad58f8eedf98a89c6d` (79,853,423 bytes) |
+| Producer | fabulexa-forge, `main` @ `697c22fb` |
 | Emit | `base_format_version` 20 |
 | Command | `fabulexa-forge export ./bundle ./dimensional.yaml cascade.duckdb --fmt duckdb` (run in the extracted pack) |
-| Warehouse sha256 | `fb9b24ce199db1b1f0a8e52f5f81f1f68dd0e92214314ae46049d96d48af15ec` |
-| Warehouse size | 32,256,000 bytes, 56 tables |
-| Companion README sha256 | `65996ce6028da684845c92ba418d8e04fda551299f6f5683d544c20520e5de02` |
-| Companion manifest sha256 | `d70f222561e8a8a44062b6d083fc41f4af4a3c0d72daeb3b94beeefc1ed121c8` |
+| Warehouse sha256 | `de12a2e201f7dc81fafbd580ef065057007809c7367fc2e80c9a8cf55802502a` |
+| Warehouse size | 33,042,432 bytes, 56 tables |
+| Companion README sha256 | `ad0870cbcd97e8897dde759aead7d4afa909e5bd6cd1c7baf6a83e5ed0d3a794` |
+| Companion manifest sha256 | `035ebc203e45db7103b88ee7d072dbd66191a98f8d3ec916ebd22c2fac3a549d` |
 | Release asset | `cascade-v1` / `cascade.duckdb` |
 
 Two companion files forge wrote with the export sit beside this file, copied
