@@ -39,9 +39,9 @@ order by bill_month;
 |---:|---:|---:|---:|---:|---:|
 | 7 | 747,743.50 | 5,898.00 | 741,464.50 | 381.00 | 0.00 |
 | 8 | 655,908.50 | 3,852.00 | 648,422.50 | 3,634.00 | 0.00 |
-| 9 | 847,478.50 | 12,002.50 | 808,001.50 | 829.00 | 26,645.50 |
+| 9 | 847,478.50 | 12,017.50 | 807,986.50 | 829.00 | 26,645.50 |
 
-Every line adds up. September: 847,478.50 minus 12,002.50 minus 808,001.50
+Every line adds up. September: 847,478.50 minus 12,017.50 minus 807,986.50
 minus 829.00 is 26,645.50.
 
 There are other good ways to write it. You can put the small queries in brackets
@@ -157,7 +157,7 @@ difference. Go down to the single rows until you can say what it is.
   2025: bills that were still open when this data begins. That is 262 more bills,
   for $144,786.50.
 - **Bills without a payment or a credit note.** In these months 39 bills have no
-  payment, and 3,590 have no credit note. A plain `JOIN` drops them. A `LEFT JOIN`
+  payment, and 3,589 have no credit note. A plain `JOIN` drops them. A `LEFT JOIN`
   keeps them. On a bill without a credit note,
   `amount_cents - credited_cents` is empty (`NULL`). `coalesce(credited_cents, 0)`
   puts a zero there.

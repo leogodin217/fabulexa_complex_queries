@@ -263,7 +263,7 @@ A list of values under a column is everything the column can hold, and a list of
 | [`dim_account_terms`](#dim_account_terms) | Dimension with history | 637 |
 | [`fact_account_owner`](#fact_account_owner) | Fact over time | 1019 |
 | [`dim_policy`](#dim_policy) | Dimension with history | 11 |
-| [`fact_order_status`](#fact_order_status) | Fact over time | 220238 |
+| [`fact_order_status`](#fact_order_status) | Fact over time | 220240 |
 | [`fact_credit_hold`](#fact_credit_hold) | Fact over time | 345 |
 | [`fact_shipment`](#fact_shipment) | Fact | 21074 |
 | [`fact_shipment_status`](#fact_shipment_status) | Fact over time | 64939 |
@@ -273,29 +273,29 @@ A list of values under a column is everything the column can hold, and a list of
 | [`fact_invoice_status`](#fact_invoice_status) | Fact over time | 194405 |
 | [`dim_payment`](#dim_payment) | Dimension | 12889 |
 | [`fact_payment_application`](#fact_payment_application) | Fact | 16719 |
-| [`fact_credit_note`](#fact_credit_note) | Fact | 552 |
+| [`fact_credit_note`](#fact_credit_note) | Fact | 553 |
 | [`fact_statement`](#fact_statement) | Fact | 7693 |
 | [`fact_reminder`](#fact_reminder) | Fact | 10811 |
 | [`fact_account_standing`](#fact_account_standing) | Fact over time | 11833 |
-| [`dim_support_case`](#dim_support_case) | Dimension | 4115 |
-| [`fact_case_event`](#fact_case_event) | Fact | 13192 |
-| [`fact_case_status`](#fact_case_status) | Fact over time | 30120 |
-| [`fact_case_assignment`](#fact_case_assignment) | Fact over time | 6067 |
-| [`dim_conversation`](#dim_conversation) | Dimension | 26288 |
+| [`dim_support_case`](#dim_support_case) | Dimension | 4116 |
+| [`fact_case_event`](#fact_case_event) | Fact | 13179 |
+| [`fact_case_status`](#fact_case_status) | Fact over time | 30111 |
+| [`fact_case_assignment`](#fact_case_assignment) | Fact over time | 6054 |
+| [`dim_conversation`](#dim_conversation) | Dimension | 26290 |
 | [`dim_equipment`](#dim_equipment) | Dimension | 1596 |
-| [`fact_equipment_status`](#fact_equipment_status) | Fact over time | 9552 |
+| [`fact_equipment_status`](#fact_equipment_status) | Fact over time | 9548 |
 | [`dim_service_plan`](#dim_service_plan) | Dimension | 507 |
-| [`dim_work_order`](#dim_work_order) | Dimension | 3624 |
-| [`fact_work_order_status`](#fact_work_order_status) | Fact over time | 46597 |
-| [`fact_visit`](#fact_visit) | Fact | 4050 |
-| [`fact_part_used`](#fact_part_used) | Fact | 2461 |
-| [`fact_job_assignment`](#fact_job_assignment) | Fact over time | 4051 |
+| [`dim_work_order`](#dim_work_order) | Dimension | 3618 |
+| [`fact_work_order_status`](#fact_work_order_status) | Fact over time | 46534 |
+| [`fact_visit`](#fact_visit) | Fact | 4043 |
+| [`fact_part_used`](#fact_part_used) | Fact | 2456 |
+| [`fact_job_assignment`](#fact_job_assignment) | Fact over time | 4045 |
 | [`dim_truck`](#dim_truck) | Dimension | 12 |
 | [`dim_place`](#dim_place) | Dimension | 2756 |
 | [`fact_warehouse_task`](#fact_warehouse_task) | Fact over time | 42150 |
 | [`fact_absence`](#fact_absence) | Fact | 409 |
 | [`fact_shift_cover`](#fact_shift_cover) | Fact | 1536 |
-| [`fact_overtime`](#fact_overtime) | Fact | 838 |
+| [`fact_overtime`](#fact_overtime) | Fact | 841 |
 | [`fact_payslip`](#fact_payslip) | Fact | 1949 |
 | [`fact_vacancy`](#fact_vacancy) | Fact | 10 |
 | [`dim_shift_pattern`](#dim_shift_pattern) | Dimension | 125 |
@@ -594,7 +594,7 @@ One offer in writing: so many of one product at the price of the day, good until
 - `written_at` (TIMESTAMP): When it was begun.
 - `sent_at` (TIMESTAMP): When it was sent; empty while it is being written.
 - `sent_date_key` (INTEGER, joins `dim_date.date_key`): The day of `sent_at`, as `yyyymmdd`.
-- `valid_until` (TIMESTAMP): When it runs out.
+- `valid_until` (TIMESTAMP): When it runs out: the time the sales policy gives from its sending. The quote stays open to the end of that evening.
 - `status` (VARCHAR): What became of it.
   - `being_written`: The representative is writing it, at today's price.
   - `with_the_customer`: Sent, open, and waiting for an answer.
@@ -776,7 +776,7 @@ One box or pallet on its way to a customer. An order with lines out of stock goe
   - `lost_by_carrier`: The carrier cannot find it.
 - `packed_at` (TIMESTAMP): When it was packed.
 - `packed_date_key` (INTEGER, joins `dim_date.date_key`): The day of `packed_at`, as `yyyymmdd`.
-- `promised_by` (TIMESTAMP): When the customer was told it would be there.
+- `promised_by` (TIMESTAMP): When the customer was told it would be there at the latest.
 - `delivered_at` (TIMESTAMP): When it arrived; empty until then.
 - `delivered_date_key` (INTEGER, joins `dim_date.date_key`): The day of `delivered_at`, as `yyyymmdd`.
 - `replacement_sent` (BOOLEAN): Whether this box was lost and another was sent in its place; true on the lost box, not on the one that replaced it.
@@ -834,7 +834,7 @@ One bill to a customer, as it stands at the end of the data: for an order, raise
 - `account_id` (VARCHAR, joins `dim_account.account_id`): Which `dim_account` this row belongs to; NULL when there is none in that table.
 - `issued_at` (TIMESTAMP): When it was raised.
 - `issued_date_key` (INTEGER, joins `dim_date.date_key`): The day of `issued_at`, as `yyyymmdd`.
-- `due_at` (TIMESTAMP): When it is due.
+- `due_at` (TIMESTAMP): When it is due. The customer has until the end of that day.
 - `due_date_key` (INTEGER, joins `dim_date.date_key`): The day of `due_at`, as `yyyymmdd`.
 - `amount_cents` (BIGINT): What it comes to, in cents: its lines and the delivery charge. [cents]
 - `delivery_charge_cents` (BIGINT): What it charges for delivery, in cents, beside its lines. [cents]
@@ -952,7 +952,7 @@ Money taken off a bill, because goods came back or because support took the deli
 What a customer owed on one billing day, sent once a month on its own day of the month.
 
 - `account_id` (VARCHAR, joins `dim_account.account_id`): Which `dim_account` this row belongs to; NULL when there is none in that table.
-- `period_from` (TIMESTAMP): When the statement before it was cut.
+- `period_from` (TIMESTAMP): When the statement before it was cut. On a customer's first statement here: when the last one of the old books was cut, before 2025-10-01, or when the account was opened if that was later.
 - `sent_at` (TIMESTAMP): When it was cut and emailed; it covers everything on the books until then.
 - `sent_date_key` (INTEGER, joins `dim_date.date_key`): The day of `sent_at`, as `yyyymmdd`.
 - `closing_balance_cents` (BIGINT): What the customer owed at that moment, in cents, due or not. [cents]
@@ -1216,7 +1216,7 @@ One job for a technician at a customer's site: putting in a machine, mending one
 - `technician_id` (VARCHAR, joins `dim_employee.employee_id`): The technician who has it, or had it last; empty until one gets it.
 - `dispatcher_id` (VARCHAR, joins `dim_employee.employee_id`): The dispatcher the technician last talked to on the radio; empty when nobody was on the desk, and until a technician sets out.
 - `needs_product_id` (BIGINT, joins `dim_product.product_id`): The part that was not on the truck and had to be ordered for a second visit; empty when there was none.
-- `finished_at` (TIMESTAMP): When the work at the customer's was done; empty until then.
+- `finished_at` (TIMESTAMP): When the job was done, the technician had packed up and was driving off; empty until then.
 - `finished_date_key` (INTEGER, joins `dim_date.date_key`): The day of `finished_at`, as `yyyymmdd`.
 - `status` (VARCHAR): Where the job stands now.
   - `job_logged`: The dispatch desk is writing it up: what, where, and by when somebody is promised.
@@ -1292,7 +1292,7 @@ One call of a technician at a customer's site. Most jobs take one; a job that la
 - `truck_id` (BIGINT, joins `dim_truck.truck_id`): The truck they went in.
 - `arrived_at` (TIMESTAMP): When they got there.
 - `arrived_date_key` (INTEGER, joins `dim_date.date_key`): The day of `arrived_at`, as `yyyymmdd`.
-- `left_at` (TIMESTAMP): When they were done at the site.
+- `left_at` (TIMESTAMP): When the work there stopped. They packed up and drove off some minutes later.
 - `outcome` (VARCHAR): How it ended.
   - `done`: The job was finished.
   - `part_needed`: A part was not on the truck; somebody has to come back with it.
@@ -1399,12 +1399,12 @@ One shift whose own person was away: who should have worked it and who stood in,
 
 ### fact_overtime
 
-One time somebody worked on after their own shift.
+One time somebody worked on after a shift.
 
 - `employee_id` (VARCHAR, joins `dim_employee.employee_id`): Who worked on.
-- `began_at` (TIMESTAMP): When their own shift was over.
+- `began_at` (TIMESTAMP): When the shift they had worked was over, their own or a colleague's, or when they set out on a job after it.
 - `began_date_key` (INTEGER, joins `dim_date.date_key`): The day of `began_at`, as `yyyymmdd`.
-- `ended_at` (TIMESTAMP): When they were done; empty until then.
+- `ended_at` (TIMESTAMP): When they were done, or when their next turn began while they were still out; empty until then.
 - `hours_paid` (BIGINT): How many hours are paid for it: every hour begun counts. [hours]
 - `reason` (VARCHAR): Why they worked on.
   - `too_much_waiting`: Too many orders were still waiting for a picker or a packer.
@@ -1453,7 +1453,11 @@ One seat on the roster and the kind of shift it works: weekday shifts, Saturdays
 - `shift_pattern_id` (BIGINT): The pattern's number.
 - `name` (VARCHAR): The seat, as in `dim_employee.shift_line`, with _evenings, _weekend or _saturday after it for those shifts. Not unique: a seat has one row in each version of its roster. Values: `field_metro_1`, `field_metro_2`, `field_metro_3`, `field_metro_4`, `field_valley_1`, `field_valley_2`, `field_valley_3`, `field_coast_gorge_1`, `field_coast_gorge_2`, `field_central_south_1`, `field_central_south_2`, `field_central_south_3`, `field_metro_1_evenings`, `field_metro_1_weekend`, `field_metro_2_evenings`, `field_metro_2_weekend`, `field_metro_3_evenings`, `field_metro_3_weekend`, `field_metro_4_evenings`, `field_metro_4_weekend`, `field_valley_1_evenings`, `field_valley_1_weekend`, `field_valley_2_evenings`, `field_valley_2_weekend`, `field_valley_3_evenings`, `field_valley_3_weekend`, `field_coast_gorge_1_evenings`, `field_coast_gorge_1_weekend`, `field_coast_gorge_2_evenings`, `field_coast_gorge_2_weekend`, `field_central_south_1_evenings`, `field_central_south_1_weekend`, `field_central_south_2_evenings`, `field_central_south_2_weekend`, `field_central_south_3_evenings`, `field_central_south_3_weekend`, `support_senior_1`, `support_senior_2`, `support_pod_a_1`, `support_pod_a_2`, `support_pod_a_3`, `support_pod_a_4`, `support_pod_b_1`, `support_pod_b_2`, `support_pod_b_3`, `warehouse_receiving_1`, `warehouse_receiving_2`, `warehouse_receiving_3`, `warehouse_receiving_3_saturday`, `warehouse_pick_1`, `warehouse_pick_2`, `warehouse_pick_3`, `warehouse_pick_4`, `warehouse_pick_5`, `warehouse_pick_6`, `warehouse_pick_6_saturday`, `warehouse_pick_7`, `warehouse_pick_7_saturday`, `warehouse_pack_1`, `warehouse_pack_2`, `warehouse_pack_3`, `warehouse_pack_4`, `warehouse_pack_4_saturday`, `warehouse_shipping_1`, `warehouse_shipping_2`, `warehouse_shipping_2_saturday`, `front_office_1`, `front_office_2`, `front_office_3`, `front_office_4`, `sales_metro_1`, `sales_metro_2`, `sales_metro_3`, `sales_valley_1`, `sales_valley_2`, `sales_coast_gorge_1`, `sales_coast_gorge_2`, `sales_central_south_1`, `sales_central_south_2`, `sales_central_south_3`, `dispatch_desk_1`, `dispatch_desk_2`, `ar_desk_1`, `ar_desk_2`, `ar_desk_3`, `credit_desk_1`, `payroll_desk_1`, `people_desk_1`, `people_desk_2`, `pay_run`, `dunning_run`, `month_end_close`.
 - `team` (VARCHAR): The team whose seat it is, as in `dim_employee.work_queue`. Values: `front_office`, `sales_metro`, `sales_valley`, `sales_coast_gorge`, `sales_central_south`, `dispatch_desk`, `ar_desk`, `credit_desk`, `payroll_desk`, `people_desk`, `support_senior`, `support_pod_a`, `support_pod_b`, `field_metro`, `field_valley`, `field_coast_gorge`, `field_central_south`, `warehouse_receiving`, `warehouse_pick`, `warehouse_pack`, `warehouse_shipping`.
-- `shift_type` (VARCHAR): Which kind of shift it is: weekday_shift, saturday_shift, on_call_evening or on_call_weekend. Values: `weekday_shift`, `saturday_shift`, `on_call_evening`, `on_call_weekend`.
+- `shift_type` (VARCHAR): Which kind of shift it is: weekday_shift, saturday_shift, on_call_evening or on_call_weekend.
+  - `weekday_shift`: An ordinary full day's work, between Monday and Friday.
+  - `saturday_shift`: Five hours in the warehouse on Saturday, for those who have Monday off.
+  - `on_call_evening`: A technician's turn on call: five hours in the evening, Monday to Friday, at hand for what cannot wait until morning. The technicians of a territory take a week each.
+  - `on_call_weekend`: The end of that week on call: five hours on Saturday and five on Sunday.
 - `roster` (VARCHAR): The roster it is on: field, support, warehouse or office.
 - `roster_version` (VARCHAR): The version of that roster.
 

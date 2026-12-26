@@ -30,8 +30,9 @@ The command writes the output as `saas-billing.duckdb` rather than the pack's
 suggested `saas-billing-warehouse.duckdb` because the companion files are named
 after the database stem, and the README refers to the manifest by that name.
 
-To regenerate: `fabulexa-forge datasets get saas-billing` (it verifies the
-pack sha256 above), then run the command above in the extracted directory.
+To regenerate: check out forge's tag `datasets-v13` (another version of forge
+gets another pack), run `fabulexa-forge datasets get saas-billing` (it verifies
+the pack sha256 above), then the command above in the extracted directory.
 DuckDB files are not byte-reproducible across runs, so a regenerated warehouse
 gets a new sha256 and a new release tag. Re-vendoring from a new pack can
 change the data, so grade every tier's `inherited.sql` against its reference
