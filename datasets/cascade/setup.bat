@@ -4,9 +4,9 @@ rem Needs: curl, certutil (both ship with Windows 10+).
 setlocal
 cd /d "%~dp0"
 
-set TAG=cascade-v1
+set TAG=cascade-v2
 set ASSET=cascade.duckdb
-set SHA256=de12a2e201f7dc81fafbd580ef065057007809c7367fc2e80c9a8cf55802502a
+set SHA256=55223233741a4e681f5227eabc5a8304db93855589d13365971d63b845cff8d6
 set URL=https://github.com/leogodin217/fabulexa_complex_queries/releases/download/%TAG%/%ASSET%
 set OUT=warehouse.duckdb
 

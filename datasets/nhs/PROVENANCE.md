@@ -38,8 +38,9 @@ Known-good facts verified at copy time (2026-12-24): 36 tables;
 (`valid_to IS NULL`) / 76 deceased; `[patient_id, valid_from]` has zero
 duplicates; as-of joins resolve 1:1 on all 9,580 bookings.
 
-To regenerate: `fabulexa-forge datasets get nhs` (it verifies the pack sha256
-above), then run the command above in the extracted directory. DuckDB files
+To regenerate: check out forge's tag `datasets-v13` (another version of forge
+gets another pack), run `fabulexa-forge datasets get nhs` (it verifies the pack
+sha256 above), then the command above in the extracted directory. DuckDB files
 are not byte-reproducible across runs, so a regenerated warehouse gets a new
 sha256 and a new release tag — update `setup.sh` / `setup.bat` and this file,
 and re-verify the exercise track (`exercises/nhs/`) against the new data

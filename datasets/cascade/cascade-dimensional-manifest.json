@@ -1955,7 +1955,7 @@
                 },
                 "value_map": null
               },
-              "description": "When it runs out.",
+              "description": "When it runs out: the time the sales policy gives from its sending. The quote stays open to the end of that evening.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -3384,7 +3384,7 @@
                 },
                 "value_map": null
               },
-              "description": "When the customer was told it would be there.",
+              "description": "When the customer was told it would be there at the latest.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -3907,7 +3907,7 @@
                 },
                 "value_map": null
               },
-              "description": "When it is due.",
+              "description": "When it is due. The customer has until the end of that day.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -4785,7 +4785,7 @@
                 },
                 "value_map": null
               },
-              "description": "When the statement before it was cut.",
+              "description": "When the statement before it was cut. On a customer's first statement here: when the last one of the old books was cut, before 2025-10-01, or when the account was opened if that was later.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -6984,7 +6984,7 @@
                 },
                 "value_map": null
               },
-              "description": "When the work at the customer's was done; empty until then.",
+              "description": "When the job was done, the technician had packed up and was driving off; empty until then.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -7336,7 +7336,7 @@
                 },
                 "value_map": null
               },
-              "description": "When they were done at the site.",
+              "description": "When the work there stopped. They packed up and drove off some minutes later.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -8303,7 +8303,7 @@
                 },
                 "value_map": null
               },
-              "description": "When their own shift was over.",
+              "description": "When the shift they had worked was over, their own or a colleague's, or when they set out on a job after it.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -8342,7 +8342,7 @@
                 },
                 "value_map": null
               },
-              "description": "When they were done; empty until then.",
+              "description": "When they were done, or when their next turn began while they were still out; empty until then.",
               "fk": null,
               "from_": null,
               "lookup": null,
@@ -8372,7 +8372,7 @@
               "null": null
             }
           ],
-          "description": "One time somebody worked on after their own shift.",
+          "description": "One time somebody worked on after a shift.",
           "key": [
             "employee_id",
             "began_at"
@@ -9223,7 +9223,7 @@
       "start_datetime": "2025-10-01T00:00:00-07:00",
       "timezone": "America/Los_Angeles"
     },
-    "sidecar_sha256": "63993ba50b40aff2b11ddd427d97a8d4ab3e25adc3eb62aabd60039b632b493e",
+    "sidecar_sha256": "0fa907a595d179a0ad9be05c66ad6260eca90f40fc6bf20e8703936c75fbc823",
     "slice_at": 39488400000000000
   },
   "forge_version": "0.0.1",
@@ -11372,7 +11372,7 @@
           "unit": null
         },
         {
-          "description": "When it runs out.",
+          "description": "When it runs out: the time the sales policy gives from its sending. The quote stays open to the end of that evening.",
           "enum_options": null,
           "name": "valid_until",
           "references": null,
@@ -12173,7 +12173,7 @@
       "description": "One status of one order, from its beginning to its end: the whole way of every order, one row a step. Turned on its side, with a column for each milestone, it is the accumulating snapshot of order to cash.",
       "name": "fact_order_status",
       "primary_key": null,
-      "row_count": 220238,
+      "row_count": 220240,
       "supplement": null,
       "unique": null
     },
@@ -12399,7 +12399,7 @@
           "unit": null
         },
         {
-          "description": "When the customer was told it would be there.",
+          "description": "When the customer was told it would be there at the latest.",
           "enum_options": null,
           "name": "promised_by",
           "references": null,
@@ -12784,7 +12784,7 @@
           "unit": null
         },
         {
-          "description": "When it is due.",
+          "description": "When it is due. The customer has until the end of that day.",
           "enum_options": null,
           "name": "due_at",
           "references": null,
@@ -13500,7 +13500,7 @@
       "description": "Money taken off a bill, because goods came back or because support took the delivery charge off.",
       "name": "fact_credit_note",
       "primary_key": null,
-      "row_count": 552,
+      "row_count": 553,
       "supplement": null,
       "unique": null
     },
@@ -13523,7 +13523,7 @@
           "unit": null
         },
         {
-          "description": "When the statement before it was cut.",
+          "description": "When the statement before it was cut. On a customer's first statement here: when the last one of the old books was cut, before 2025-10-01, or when the account was opened if that was later.",
           "enum_options": null,
           "name": "period_from",
           "references": null,
@@ -14160,7 +14160,7 @@
       "description": "One thing a customer turned to support about, about an order or about a machine, as it stands at the end of the data. `fact_case_status` has every status it went through and `fact_case_event` what was done on it.",
       "name": "dim_support_case",
       "primary_key": null,
-      "row_count": 4115,
+      "row_count": 4116,
       "supplement": null,
       "unique": null
     },
@@ -14264,7 +14264,7 @@
       "description": "One thing done on a support case: the first response, a reply, its passing to a senior, its settling. A case nobody has got to yet, or that the customer gave up on, may have none.",
       "name": "fact_case_event",
       "primary_key": null,
-      "row_count": 13192,
+      "row_count": 13179,
       "supplement": null,
       "unique": null
     },
@@ -14410,7 +14410,7 @@
       "description": "One status of one support case, from its beginning to its end.",
       "name": "fact_case_status",
       "primary_key": null,
-      "row_count": 30120,
+      "row_count": 30111,
       "supplement": null,
       "unique": null
     },
@@ -14490,7 +14490,7 @@
       "description": "One stretch in which one person had one support case in hand. It ends as they settle the case, send it back to the customer with a question, or go home; so a case has as many rows as times it was taken up, by one person or several. Jobs and orders people had in hand are in `fact_job_assignment` and `fact_warehouse_task`.",
       "name": "fact_case_assignment",
       "primary_key": null,
-      "row_count": 6067,
+      "row_count": 6054,
       "supplement": null,
       "unique": null
     },
@@ -14679,7 +14679,7 @@
       "description": "One conversation and the place it happens: a team's standing chat channel, a chain of emails, a support ticket, a phone call, a word on the radio, or colleagues talking about something wrong outside.",
       "name": "dim_conversation",
       "primary_key": null,
-      "row_count": 26288,
+      "row_count": 26290,
       "supplement": null,
       "unique": null
     },
@@ -14973,7 +14973,7 @@
       "description": "One status of one machine, from its beginning to its end: working, running poorly, out of service.",
       "name": "fact_equipment_status",
       "primary_key": null,
-      "row_count": 9552,
+      "row_count": 9548,
       "supplement": null,
       "unique": null
     },
@@ -15365,7 +15365,7 @@
           "unit": null
         },
         {
-          "description": "When the work at the customer's was done; empty until then.",
+          "description": "When the job was done, the technician had packed up and was driving off; empty until then.",
           "enum_options": null,
           "name": "finished_at",
           "references": null,
@@ -15500,7 +15500,7 @@
       "description": "One job for a technician at a customer's site: putting in a machine, mending one, or its yearly check, as it stands at the end of the data. There is no bill for a job.",
       "name": "dim_work_order",
       "primary_key": null,
-      "row_count": 3624,
+      "row_count": 3618,
       "supplement": null,
       "unique": null
     },
@@ -15666,7 +15666,7 @@
       "description": "One status of one job, from its beginning to its end.",
       "name": "fact_work_order_status",
       "primary_key": null,
-      "row_count": 46597,
+      "row_count": 46534,
       "supplement": null,
       "unique": null
     },
@@ -15780,7 +15780,7 @@
           "unit": null
         },
         {
-          "description": "When they were done at the site.",
+          "description": "When the work there stopped. They packed up and drove off some minutes later.",
           "enum_options": null,
           "name": "left_at",
           "references": null,
@@ -15816,7 +15816,7 @@
       "description": "One call of a technician at a customer's site. Most jobs take one; a job that lacked a part, or was cut short, takes another.",
       "name": "fact_visit",
       "primary_key": null,
-      "row_count": 4050,
+      "row_count": 4043,
       "supplement": null,
       "unique": null
     },
@@ -15888,7 +15888,7 @@
       "description": "One kind of part a technician fitted on a job, and how many of it: the bridge between jobs and products. There is no bill for it.",
       "name": "fact_part_used",
       "primary_key": null,
-      "row_count": 2461,
+      "row_count": 2456,
       "supplement": null,
       "unique": null
     },
@@ -15960,7 +15960,7 @@
       "description": "One stretch in which one technician had one job in hand, from taking it to being back in the yard. Only jobs: cases and orders in hand have tables of their own.",
       "name": "fact_job_assignment",
       "primary_key": null,
-      "row_count": 4051,
+      "row_count": 4045,
       "supplement": null,
       "unique": null
     },
@@ -16705,7 +16705,7 @@
           "unit": null
         },
         {
-          "description": "When their own shift was over.",
+          "description": "When the shift they had worked was over, their own or a colleague's, or when they set out on a job after it.",
           "enum_options": null,
           "name": "began_at",
           "references": null,
@@ -16728,7 +16728,7 @@
           "unit": null
         },
         {
-          "description": "When they were done; empty until then.",
+          "description": "When they were done, or when their next turn began while they were still out; empty until then.",
           "enum_options": null,
           "name": "ended_at",
           "references": null,
@@ -16761,10 +16761,10 @@
           "unit": null
         }
       ],
-      "description": "One time somebody worked on after their own shift.",
+      "description": "One time somebody worked on after a shift.",
       "name": "fact_overtime",
       "primary_key": null,
-      "row_count": 838,
+      "row_count": 841,
       "supplement": null,
       "unique": null
     },
@@ -17732,19 +17732,19 @@
           "description": "Which kind of shift it is: weekday_shift, saturday_shift, on_call_evening or on_call_weekend.",
           "enum_options": [
             {
-              "description": null,
+              "description": "An ordinary full day's work, between Monday and Friday.",
               "value": "weekday_shift"
             },
             {
-              "description": null,
+              "description": "Five hours in the warehouse on Saturday, for those who have Monday off.",
               "value": "saturday_shift"
             },
             {
-              "description": null,
+              "description": "A technician's turn on call: five hours in the evening, Monday to Friday, at hand for what cannot wait until morning. The technicians of a territory take a week each.",
               "value": "on_call_evening"
             },
             {
-              "description": null,
+              "description": "The end of that week on call: five hours on Saturday and five on Sunday.",
               "value": "on_call_weekend"
             }
           ],
